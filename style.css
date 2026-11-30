@@ -354,30 +354,72 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; al
 .kommentar-feld { min-height: 5.5rem; }
 
 /* Suche im Gedächtnis */
+.suche-feld { position: relative; margin-top: 0.4rem; }
 input[type="search"] {
   width: 100%;
-  min-height: 48px;
+  min-height: 52px;
   font: inherit;
-  font-size: 1rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--rand);
-  border-radius: var(--radius-klein);
-  background: var(--flaeche);
+  font-size: 1.05rem;
+  padding: 0.6rem 3rem 0.6rem 2.75rem;
+  border: 2px solid var(--rand);
+  border-radius: 999px;
+  background: var(--flaeche) url("suche.svg") no-repeat 0.9rem center / 1.3rem;
   color: var(--text);
+  -webkit-appearance: none;
+  appearance: none;
 }
-.suche-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.5rem 0; }
-.suche-filter select {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
+input[type="search"]::-webkit-search-cancel-button { display: none; }
+input[type="search"]:focus-visible { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-weich); }
+.suche-loeschen {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--rand);
+  color: var(--text);
   font: inherit;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--rand);
-  border-radius: var(--radius-klein);
-  background: var(--flaeche);
-  color: var(--text);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
 }
-.treffer-text { margin-top: 0.35rem; overflow-wrap: anywhere; }
+.chips { display: flex; gap: 0.45rem; overflow-x: auto; padding: 0.6rem 0 0.2rem; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none;
+  min-height: 40px;
+  padding: 0.3rem 0.9rem;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.chip-aktiv { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); }
+.suche-beispiele { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.7rem; }
+.suche-info { margin: 0.8rem 0 0.4rem; color: var(--leise); font-weight: 600; }
+.suchtreffer { display: grid; gap: 0.6rem; }
+.treffer {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-left: 4px solid var(--akzent);
+  border-radius: var(--radius-klein);
+  padding: 0.65rem 0.8rem;
+}
+.quelle-historie { border-left-color: #7a5cc4; }
+.quelle-themen { border-left-color: var(--gruen); }
+.treffer-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; font-size: 0.88rem; }
+.treffer-quelle { font-weight: 700; color: var(--akzent); }
+.quelle-historie .treffer-quelle { color: #7a5cc4; }
+.quelle-themen .treffer-quelle { color: var(--gruen); }
+.treffer-text { margin-top: 0.3rem; overflow-wrap: anywhere; }
 mark { background: var(--bernstein); color: #14202b; border-radius: 3px; padding: 0 0.1em; }
 
 /* Gedächtnis / Entwürfe */
