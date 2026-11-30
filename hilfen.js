@@ -276,3 +276,105 @@ export function fristStatus(frist, heute = new Date()) {
   const grenze = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() + 3);
   return frist <= datumIso(grenze) ? "bald" : "";
 }
+
+// --- Gedächtnis durchsuchen --------------------------------------------------------------
+
+// Kleinbuchstaben ohne Akzente; ordnet jedem normalisierten Zeichen seine Position im Original zu.
+function normalisiert(text) {
+  let norm = "";
+  const index = [];
+  [...String(text || "")].reduce((pos, zeichen) => {
+    const n = zeichen.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    for (const c of n) { norm += c; index.push(pos); }
+    return pos + zeichen.length;
+  }, 0);
+  return { norm, index };
+}
+
+// „zahnspange "20 %" 2026“ → ["zahnspange", "20 %", "2026"]; Anführungszeichen = Wortgruppe.
+export function suchbegriffe(anfrage) {
+  const begriffe = [];
+  for (const m of String(anfrage || "").matchAll(/"([^"]+)"|(\S+)/g)) {
+    const roh = (m[1] ?? m[2]).trim();
+    const n = normalisiert(roh).norm;
+    if (n) begriffe.push(n);
+  }
+  return begriffe;
+}
+
+// Memory-Dateien → durchsuchbare Einträge { quelle, abschnitt, text, datum, kategorie }.
+export function gedaechtnisEintraege(quelle, text) {
+  const eintraege = [];
+  if (quelle === "Offene Themen") {
+    const daten = aufgabenParsen(text);
+    const namen = { vorschlaege: "Vorschläge", offen: "Offen", erledigt: "Erledigt" };
+    for (const [schluessel, liste] of Object.entries(daten)) {
+      for (const e of liste) {
+        const kommentare = (e.kommentare || []).map((k) => ` – Kommentar (${fristDeutsch(k.datum)}): ${k.text}`).join("");
+        const frist = e.frist ? ` (Frist: ${fristDeutsch(e.frist)})` : "";
+        eintraege.push({ quelle, abschnitt: namen[schluessel], text: `${e.text}${frist}${kommentare}`, datum: "", kategorie: "" });
+      }
+    }
+    return eintraege;
+  }
+  let abschnitt = "";
+  for (const roh of String(text || "").replace(/\r\n/g, "\n").split("\n")) {
+    const zeile = roh.trim();
+    let m;
+    if ((m = /^#{2,}\s+(.*)$/.exec(zeile))) { abschnitt = m[1]; continue; }
+    if (!abschnitt || !zeile || zeile.startsWith("#")) continue;
+    let inhalt = ((m = /^[-*]\s+(.*)$/.exec(zeile)) ? m[1] : zeile).replace(/\*\*/g, "").replace(/^_\((.*)\)_$/, "($1)");
+    let datum = "";
+    let kategorie = "";
+    const auto = /^(\d{4}-\d{2}-\d{2})\s+\[([^\]]+)\]\s+(.*)$/.exec(inhalt);
+    if (auto) { datum = auto[1]; kategorie = auto[2]; inhalt = auto[3]; }
+    eintraege.push({ quelle, abschnitt, text: inhalt, datum, kategorie });
+  }
+  return eintraege;
+}
+
+// Alle Begriffe müssen vorkommen (UND). Filter: { quelle, kategorie } (leer = alle).
+// Ergebnis: [{ eintrag, treffer: [[von, bis], …] }] – Positionen im Originaltext des Eintrags.
+export function gedaechtnisSuche(eintraege, anfrage, { quelle = "", kategorie = "" } = {}) {
+  const begriffe = suchbegriffe(anfrage);
+  const ergebnis = [];
+  for (const eintrag of eintraege) {
+    if (quelle && eintrag.quelle !== quelle) continue;
+    if (kategorie && eintrag.kategorie !== kategorie) continue;
+    const { norm, index } = normalisiert(eintrag.text);
+    const kopf = normalisiert(`${eintrag.abschnitt} ${eintrag.kategorie} ${eintrag.datum}`).norm;
+    const treffer = [];
+    let alle = true;
+    for (const b of begriffe) {
+      let von = norm.indexOf(b);
+      if (von < 0) {
+        if (kopf.includes(b)) continue; // Begriff passt zum Abschnitt/Kategorie/Datum
+        alle = false;
+        break;
+      }
+      while (von >= 0) {
+        const ende = von + b.length - 1;
+        treffer.push([index[von], index[ende] + 1]);
+        von = norm.indexOf(b, von + b.length);
+      }
+    }
+    if (alle) ergebnis.push({ eintrag, treffer });
+  }
+  return ergebnis;
+}
+
+// Text in Stücke mit/ohne Treffer teilen (zum Hervorheben ohne HTML).
+export function hervorheben(text, treffer) {
+  const sortiert = [...treffer].sort((a, b) => a[0] - b[0]);
+  const stuecke = [];
+  let pos = 0;
+  for (const [von, bis] of sortiert) {
+    if (bis <= pos) continue;
+    const start = Math.max(von, pos);
+    if (start > pos) stuecke.push({ text: text.slice(pos, start), treffer: false });
+    stuecke.push({ text: text.slice(start, bis), treffer: true });
+    pos = bis;
+  }
+  if (pos < text.length) stuecke.push({ text: text.slice(pos), treffer: false });
+  return stuecke;
+}

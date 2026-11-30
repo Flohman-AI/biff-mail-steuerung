@@ -33,6 +33,8 @@ Der Agent legt neue Fristen nur als **Vorschlag** an; übernommen wird er erst h
 bleibt mit Datum im eingeklappten Abschnitt „Erledigt“. In die Datei gehören nur kurze Stichpunkte,
 keine Mails oder Adressen. Der Token braucht dafür wie beim Gedächtnis „Contents: Read and write“.
 
+**Gedächtnis durchsuchen:** Im Reiter „Gedächtnis“ steht oben ein Suchfeld. Es durchsucht Fakten und Vereinbarungen, die Historie und die Offenen Themen (inkl. Kommentare). Alle Suchwörter müssen im selben Eintrag vorkommen, Groß-/Kleinschreibung und Umlaute spielen keine Rolle, Wortgruppen in Anführungszeichen („20 %“). Filter nach Quelle und Kategorie (z. B. Frist). Die Suche läuft im Browser über die geladenen Dateien; es entstehen keine Kosten und es wird nichts gespeichert.
+
 **Kommentare:** Zu jedem offenen Thema kannst du mit „Kommentar“ Notizen schreiben (mit Datum, einzeln entfernbar). Sie stehen als eingerückte Zeilen `  - Kommentar (JJJJ-MM-TT): Text` unter dem Thema in `memory/aufgaben.md` und bleiben beim Abhaken, Ändern und Wieder-Öffnen erhalten. Der Agent liest diese Datei nicht als Kontext; die Kommentare sind nur für dich.
 
 **Mail anzeigen:** Hat ein Thema einen Verweis auf die Quellmail (`{Mail: <Message-ID>, Datum: …}` am

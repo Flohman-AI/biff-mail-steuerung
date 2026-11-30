@@ -46,6 +46,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -351,6 +352,33 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; al
 .kommentar .knopf { min-height: 40px; padding: 0.2rem 0.8rem; margin-top: 0.25rem; }
 .kommentar-form { margin-top: 0.6rem; }
 .kommentar-feld { min-height: 5.5rem; }
+
+/* Suche im Gedächtnis */
+input[type="search"] {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--rand);
+  border-radius: var(--radius-klein);
+  background: var(--flaeche);
+  color: var(--text);
+}
+.suche-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.5rem 0; }
+.suche-filter select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--rand);
+  border-radius: var(--radius-klein);
+  background: var(--flaeche);
+  color: var(--text);
+}
+.treffer-text { margin-top: 0.35rem; overflow-wrap: anywhere; }
+mark { background: var(--bernstein); color: #14202b; border-radius: 3px; padding: 0 0.1em; }
 
 /* Gedächtnis / Entwürfe */
 .diff { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; white-space: pre-wrap; }
