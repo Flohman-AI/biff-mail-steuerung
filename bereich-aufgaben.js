@@ -7,7 +7,7 @@ import {
   aufLaufWarten, cacheJsonLesen, dateiLesen, dateiSchreiben, element, knopf, workflowPruefen, workflowStarten,
 } from "./aktionen.js?v=__VERSION__";
 import {
-  aufgabenParsen, aufgabenSortieren, aufgabenText, mailAnzeige, datumIso, fristDeutsch, fristEinlesen, fristStatus,
+  aufgabenParsen, aufgabenSortieren, aufgabenText, mailAnzeige, kommentarBereinigen, KOMMENTAR_MAX, datumIso, fristDeutsch, fristEinlesen, fristStatus,
 } from "./hilfen.js?v=__VERSION__";
 
 const DATEI = "memory/aufgaben.md";
@@ -135,6 +135,49 @@ export function starten(api, bereich) {
 
   const mailKnopf = (e) => (e.mailId ? knopf("Mail anzeigen", () => mailZeigen(e), "knopf knopf-leise") : null);
 
+  // Kommentare unter einem Thema (eingerückte Zeilen in aufgaben.md). Nur bei offenen Themen bearbeitbar.
+  function gleich(a, b) { return a.text === b.text && a.frist === b.frist; }
+
+  function kommentarListe(e, bearbeitbar) {
+    const kommentare = e.kommentare || [];
+    if (!kommentare.length) return null;
+    return element("ul", { klasse: "kommentare" }, kommentare.map((k) => element("li", { klasse: "kommentar" }, [
+      element("div", { klasse: "leise", text: fristDeutsch(k.datum) }),
+      element("div", { text: k.text, klasse: "kommentar-text" }),
+      bearbeitbar ? knopf("Entfernen", () => aendern((d) => {
+        const i = d.offen.findIndex((x) => gleich(x, e));
+        if (i < 0) return false;
+        const j = (d.offen[i].kommentare || []).findIndex((x) => x.datum === k.datum && x.text === k.text);
+        if (j < 0) return false;
+        d.offen[i].kommentare.splice(j, 1);
+      }, "Kommentar gelöscht."), "knopf knopf-leise") : null,
+    ])));
+  }
+
+  function kommentarFormular(e) {
+    const feld = element("textarea", {
+      klasse: "kommentar-feld",
+      attribute: { rows: "3", maxlength: String(KOMMENTAR_MAX), "aria-label": "Kommentar zu diesem Thema" },
+    });
+    const form = element("div", { klasse: "kommentar-form", attribute: { hidden: "" } }, [
+      feld,
+      element("div", { klasse: "zeile" }, [
+        knopf("Speichern", () => {
+          const text = kommentarBereinigen(feld.value);
+          if (!text) { status.textContent = "Bitte einen Kommentar eingeben."; return; }
+          aendern((d) => {
+            const i = d.offen.findIndex((x) => gleich(x, e));
+            if (i < 0) return false;
+            (d.offen[i].kommentare ||= []).push({ datum: datumIso(), text });
+          }, "Kommentar gespeichert.");
+        }),
+        knopf("Abbrechen", () => { feld.value = ""; form.hidden = true; }, "knopf knopf-leise"),
+      ]),
+    ]);
+    const auf = knopf("Kommentar", () => { form.hidden = !form.hidden; if (!form.hidden) feld.focus(); }, "knopf knopf-leise");
+    return { auf, form };
+  }
+
   function fristMarke(frist) {
     if (!frist) return null;
     const art = fristStatus(frist);
@@ -152,6 +195,7 @@ export function starten(api, bereich) {
         element("p", { klasse: "leise", text: "Wird erst übernommen, wenn du es bestätigst." }),
         element("ul", { klasse: "liste" }, daten.vorschlaege.map((v) => element("li", { klasse: "eintrag" }, [
           element("div", { text: v.text }),
+          kommentarListe(v, false),
           element("div", { klasse: "zeile" }, [
             mailKnopf(v),
             knopf("Übernehmen", () => aendern((d) => {
@@ -171,7 +215,7 @@ export function starten(api, bereich) {
 
     const offen = aufgabenSortieren(daten.offen);
     listeBox.replaceChildren(...(offen.length
-      ? offen.map((e) => element("li", { klasse: "eintrag aufgabe" }, [
+      ? offen.map((e) => { const k = kommentarFormular(e); return element("li", { klasse: "eintrag aufgabe" }, [
         element("div", { klasse: "aufgabe-kopf" }, [
           knopf("☐", () => aendern((d) => {
             const i = d.offen.findIndex((x) => x.text === e.text && x.frist === e.frist);
@@ -182,8 +226,10 @@ export function starten(api, bereich) {
           element("span", { text: e.text, klasse: "aufgabe-text" }),
         ]),
         fristMarke(e.frist),
+        kommentarListe(e, true),
         element("div", { klasse: "zeile" }, [
           mailKnopf(e),
+          k.auf,
           knopf("Ändern", () => bearbeiten(e), "knopf knopf-leise"),
           knopf("Löschen", () => {
             if (!confirm(`„${e.text}“ löschen?`)) return;
@@ -194,12 +240,14 @@ export function starten(api, bereich) {
             }, "Gelöscht.");
           }, "knopf knopf-leise"),
         ]),
-      ]))
+        k.form,
+      ]); })
       : [element("li", { text: "Nichts offen.", klasse: "leise" })]));
 
     erledigtZaehler.textContent = `Erledigt (${daten.erledigt.length})`;
     erledigtBox.replaceChildren(...daten.erledigt.map((e) => element("li", { klasse: "eintrag" }, [
       element("div", { text: e.text, klasse: "erledigt-text" }),
+      kommentarListe(e, false),
       element("div", { klasse: "leise", text: e.erledigt ? `Erledigt am ${fristDeutsch(e.erledigt)}` : "Erledigt" }),
       knopf("Wieder öffnen", () => aendern((d) => {
         const i = d.erledigt.findIndex((x) => x.text === e.text && x.erledigt === e.erledigt);

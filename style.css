@@ -311,6 +311,18 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; al
   min-height: 48px;
 }
 
+/* Kommentare unter Themen */
+.kommentare { list-style: none; margin: 0.5rem 0 0 calc(48px + 0.7rem); padding: 0; }
+.kommentar {
+  border-left: 3px solid var(--rand);
+  padding: 0.15rem 0 0.15rem 0.7rem;
+  margin: 0.4rem 0;
+}
+.kommentar-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.kommentar .knopf { min-height: 40px; padding: 0.2rem 0.8rem; margin-top: 0.25rem; }
+.kommentar-form { margin-top: 0.6rem; }
+.kommentar-feld { min-height: 5.5rem; }
+
 /* Gedächtnis / Entwürfe */
 .diff { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; white-space: pre-wrap; }
 .diff-neu { background: rgba(46, 125, 50, 0.18); }

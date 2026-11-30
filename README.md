@@ -33,6 +33,8 @@ Der Agent legt neue Fristen nur als **Vorschlag** an; übernommen wird er erst h
 bleibt mit Datum im eingeklappten Abschnitt „Erledigt“. In die Datei gehören nur kurze Stichpunkte,
 keine Mails oder Adressen. Der Token braucht dafür wie beim Gedächtnis „Contents: Read and write“.
 
+**Kommentare:** Zu jedem offenen Thema kannst du mit „Kommentar“ Notizen schreiben (mit Datum, einzeln entfernbar). Sie stehen als eingerückte Zeilen `  - Kommentar (JJJJ-MM-TT): Text` unter dem Thema in `memory/aufgaben.md` und bleiben beim Abhaken, Ändern und Wieder-Öffnen erhalten. Der Agent liest diese Datei nicht als Kontext; die Kommentare sind nur für dich.
+
 **Mail anzeigen:** Hat ein Thema einen Verweis auf die Quellmail (`{Mail: <Message-ID>, Datum: …}` am
 Zeilenende), erscheint der Knopf „Mail anzeigen“. Er startet den Workflow „Mail anzeigen“ im Repo
 `biff-mail-agent` (Postfach nur lesend, Adressen durch Rollen ersetzt, Text gekürzt). Das Ergebnis

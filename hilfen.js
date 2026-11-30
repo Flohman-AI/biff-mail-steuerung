@@ -147,16 +147,26 @@ const ABSCHNITTE = { "vorschläge": "vorschlaege", offen: "offen", erledigt: "er
 const FRIST_ENDE = /\s*\(Frist:\s*(\d{4}-\d{2}-\d{2})\)\s*$/;
 // Verweis auf die Quellmail (#47): {Mail: <Message-ID>, Datum: JJJJ-MM-TT} am Zeilenende.
 const MAIL_ENDE = /\s*\{Mail:\s*(<[^<>{}\s"\\,]{1,200}>)(?:,\s*Datum:\s*(\d{4}-\d{2}-\d{2}))?\s*\}\s*$/;
+// Kommentar zu einem Thema: eingerückte Folgezeile „  - Kommentar (JJJJ-MM-TT): Text“.
+const KOMMENTAR_ZEILE = /^\s{2,}[-*]\s*Kommentar\s*\((\d{4}-\d{2}-\d{2})\):\s*(.*?)\s*$/;
+export const KOMMENTAR_MAX = 1000;
 const ERLEDIGT_ENDE = /\s*\(erledigt:\s*(\d{4}-\d{2}-\d{2})\)\s*$/;
 
 // memory/aufgaben.md → { vorschlaege, offen, erledigt }, je [{ text, frist, erledigt }].
 export function aufgabenParsen(text) {
   const daten = { vorschlaege: [], offen: [], erledigt: [] };
   let abschnitt = null;
+  let letzter = null;
   for (const roh of String(text || "").replace(/\r\n/g, "\n").split("\n")) {
     const ueberschrift = /^##\s+(.*?)\s*$/.exec(roh);
     if (ueberschrift) {
       abschnitt = ABSCHNITTE[ueberschrift[1].toLowerCase()] || null;
+      letzter = null;
+      continue;
+    }
+    const kommentar = KOMMENTAR_ZEILE.exec(roh);
+    if (kommentar) {
+      if (letzter && kommentar[2]) (letzter.kommentare ||= []).push({ datum: kommentar[1], text: kommentar[2] });
       continue;
     }
     const zeile = /^\s*[-*]\s*\[([ xX])\]\s*(.*?)\s*$/.exec(roh);
@@ -171,7 +181,11 @@ export function aufgabenParsen(text) {
     if (e) { erledigt = e[1]; rest = rest.replace(ERLEDIGT_ENDE, ""); }
     const f = FRIST_ENDE.exec(rest);
     if (f) { frist = f[1]; rest = rest.replace(FRIST_ENDE, ""); }
-    if (rest.trim()) daten[abschnitt].push({ text: rest.trim(), frist, erledigt, ...(mail || {}) });
+    letzter = null;
+    if (rest.trim()) {
+      letzter = { text: rest.trim(), frist, erledigt, ...(mail || {}) };
+      daten[abschnitt].push(letzter);
+    }
   }
   return daten;
 }
@@ -181,10 +195,19 @@ function mailVerweis(eintrag) {
   return ` {Mail: ${eintrag.mailId}${eintrag.mailDatum ? `, Datum: ${eintrag.mailDatum}` : ""}}`;
 }
 
+export function kommentarBereinigen(text) {
+  return String(text || "").replace(/\s+/g, " ").trim().slice(0, KOMMENTAR_MAX);
+}
+
 function aufgabenZeile(eintrag, erledigt) {
   const text = String(eintrag.text).replace(/\s+/g, " ").trim();
-  if (erledigt) return `- [x] ${text}${eintrag.erledigt ? ` (erledigt: ${eintrag.erledigt})` : ""}${mailVerweis(eintrag)}`;
-  return `- [ ] ${text}${eintrag.frist ? ` (Frist: ${eintrag.frist})` : ""}${mailVerweis(eintrag)}`;
+  const zeile = erledigt
+    ? `- [x] ${text}${eintrag.erledigt ? ` (erledigt: ${eintrag.erledigt})` : ""}${mailVerweis(eintrag)}`
+    : `- [ ] ${text}${eintrag.frist ? ` (Frist: ${eintrag.frist})` : ""}${mailVerweis(eintrag)}`;
+  const kommentare = (eintrag.kommentare || [])
+    .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k.datum) && kommentarBereinigen(k.text))
+    .map((k) => `  - Kommentar (${k.datum}): ${kommentarBereinigen(k.text)}`);
+  return [zeile, ...kommentare].join("\n");
 }
 
 // Inhalt von mail.json (Cache) → Anzeige. Prüft, dass es die angeforderte Mail ist.
