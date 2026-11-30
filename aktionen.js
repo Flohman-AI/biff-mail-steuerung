@@ -128,3 +128,19 @@ export function knopf(text, beiKlick, klasse = "knopf") {
   b.addEventListener("click", beiKlick);
   return b;
 }
+
+// --- Hinweis auf API-Kosten --------------------------------------------------------------
+
+// Aktionen, die die Claude API aufrufen (Tokens = Kosten), brauchen eine ausdrückliche Bestätigung.
+export function tokenWarnungText(beschreibung) {
+  return `Achtung: Diese Aktion ruft die Claude API auf und verbraucht Tokens (kostet Geld).\n\n${beschreibung}\n\nFortfahren?`;
+}
+
+export function tokenWarnung(beschreibung) {
+  return confirm(tokenWarnungText(beschreibung));
+}
+
+// Dauerhafter Hinweis über den Knöpfen, die Tokens kosten.
+export function kostenHinweis(text) {
+  return element("p", { klasse: "hinweis-box", text: `Kostet Tokens: ${text}` });
+}

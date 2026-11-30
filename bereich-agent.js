@@ -1,7 +1,9 @@
 // Bereich „Agent“: jetzt ausführen, Testlauf ohne Filter, letzte Läufe mit Ergebnis (#27).
 import { ApiFehler } from "./api.js?v=__VERSION__";
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
-import { aufLaufWarten, cacheJsonLesen, element, knopf, letzteLaeufe, workflowPruefen, workflowStarten } from "./aktionen.js?v=__VERSION__";
+import {
+  aufLaufWarten, cacheJsonLesen, element, knopf, kostenHinweis, letzteLaeufe, tokenWarnung, workflowPruefen, workflowStarten,
+} from "./aktionen.js?v=__VERSION__";
 import { ergebnisText, laeufeNachId, laufArtText, laufStatusText, zeitDeutsch } from "./hilfen.js?v=__VERSION__";
 
 let timer = null;
@@ -62,6 +64,9 @@ export function starten(api, bereich) {
 
   async function ausfuehren(ohneFilter) {
     if (ohneFilter && !confirm("Testlauf OHNE Absenderfilter: Alle Mails in ai_queue werden verarbeitet. Fortfahren?")) return;
+    if (!tokenWarnung(ohneFilter
+      ? "Der Agent verarbeitet ALLE Mails aus ai_queue, pro Mail fallen API-Kosten an. Liegt dort nichts, entstehen keine Tokens."
+      : "Der Agent verarbeitet die neuen Mails von Sandra aus ai_queue, pro Mail fallen API-Kosten an. Liegt dort nichts, entstehen keine Tokens.")) return;
     if (!(await zustandPruefen())) return;
     for (const b of bereich.querySelectorAll("button")) b.disabled = true;
     try {
@@ -91,6 +96,7 @@ export function starten(api, bereich) {
     element("h2", { text: "Agent starten & Status" }),
     zeitplan,
     zustand,
+    kostenHinweis("Der Agent ruft pro neuer Mail in ai_queue die Claude API auf. Ohne neue Mails entstehen keine Kosten."),
     jetzt,
     test,
     status,

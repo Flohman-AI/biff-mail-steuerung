@@ -2,7 +2,7 @@
 // Jede Aktion startet den Workflow „Entwürfe“ in biff-mail-agent (ca. 30–60 s); die Ergebnisse
 // liegen danach im Daten-Branch steuerung-cache (entwuerfe.json, vorschlag.json).
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
-import { aufLaufWarten, cacheJsonLesen, element, knopf, workflowStarten } from "./aktionen.js?v=__VERSION__";
+import { aufLaufWarten, cacheJsonLesen, element, knopf, kostenHinweis, tokenWarnung, workflowStarten } from "./aktionen.js?v=__VERSION__";
 import { laufStatusText, zeitDeutsch } from "./hilfen.js?v=__VERSION__";
 
 export function starten(api, bereich) {
@@ -28,6 +28,7 @@ export function starten(api, bereich) {
     knopf("Text speichern (Entwurf ersetzen)", () => speichern()),
     element("label", { text: "Von Claude überarbeiten lassen", attribute: { for: "entwurf-anweisung" } }),
     anweisung,
+    kostenHinweis("„Vorschlag holen“ ruft die Claude API auf. Laden, Speichern und Leeren kosten nichts."),
     knopf("Vorschlag holen", () => vorschlagHolen(), "knopf knopf-zweitrangig"),
   ]);
   const uebersicht = element("div", {}, [
@@ -104,6 +105,7 @@ export function starten(api, bereich) {
       status.textContent = "Bitte eine Anweisung eingeben.";
       return;
     }
+    if (!tokenWarnung("„Vorschlag holen“ lässt Claude den Entwurf überarbeiten: ein API-Aufruf mit dem Gedächtnis als Kontext.")) return;
     if (await aktion("vorschlag", { entwurf_id: gewaehlt.id, anweisung: text })) {
       const v = await cacheJsonLesen(api, "vorschlag.json");
       if (!v || v.id !== gewaehlt.id) {
