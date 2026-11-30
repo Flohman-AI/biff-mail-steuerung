@@ -293,15 +293,44 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: v
   cursor: pointer;
 }
 
-/* Offene Themen */
+/* Offene Themen: kompakte Zeilen, Details erst nach dem Aufklappen */
+.eintrag.aufgabe { padding: 0.55rem 0 0.55rem 0.6rem; border-left: 4px solid transparent; }
+.eintrag.rand-faellig { border-left-color: var(--fehler); }
+.eintrag.rand-heute, .eintrag.rand-bald { border-left-color: var(--bernstein); }
 .aufgabe-kopf { display: flex; align-items: flex-start; gap: 0.7rem; }
-.aufgabe-text { flex: 1; font-weight: 600; overflow-wrap: anywhere; padding-top: 0.6rem; }
 .haken-knopf { width: 48px; min-height: 48px; margin-top: 0; padding: 0; font-size: 1.4rem; flex: none; }
-.aufgabe .zeile { justify-content: flex-start; margin-top: 0.5rem; }
-.aufgabe > .marke { margin: 0.4rem 0 0 calc(48px + 0.7rem); }
+.aufgabe-details { flex: 1; min-width: 0; margin-top: 0; }
+.aufgabe-summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 0.1rem 1.6rem 0.1rem 0;
+  position: relative;
+}
+.aufgabe-summary::-webkit-details-marker { display: none; }
+.aufgabe-summary::after {
+  content: "";
+  position: absolute;
+  right: 0.35rem;
+  top: 0.85rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid var(--leise);
+  border-bottom: 2px solid var(--leise);
+  transform: rotate(45deg);
+  transition: transform 120ms ease;
+}
+.aufgabe-details[open] > .aufgabe-summary::after { transform: rotate(-135deg); top: 1.05rem; }
+.aufgabe-text { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.marken { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.3rem; }
+.aufgabe-details > .zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.7rem 0 0.2rem; }
+.aufgabe-details > .zeile .knopf { width: 100%; padding: 0.4rem 0.6rem; }
 .erledigt-text { text-decoration: line-through; color: var(--leise); overflow-wrap: anywhere; }
+.neu-thema { margin-top: 1.25rem; padding-top: 0.5rem; border-top: 1px solid var(--rand); }
 details { margin-top: 1.25rem; }
 summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.aufgabe-summary { display: block; }
 
 .schalter {
   display: flex;
@@ -312,7 +341,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; al
 }
 
 /* Kommentare unter Themen */
-.kommentare { list-style: none; margin: 0.5rem 0 0 calc(48px + 0.7rem); padding: 0; }
+.kommentare { list-style: none; margin: 0.4rem 0 0; padding: 0; }
 .kommentar {
   border-left: 3px solid var(--rand);
   padding: 0.15rem 0 0.15rem 0.7rem;

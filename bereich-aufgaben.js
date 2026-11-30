@@ -33,6 +33,7 @@ export function starten(api, bereich) {
 
   const status = element("p", { klasse: "status", attribute: { role: "status", "aria-live": "polite" } });
   const vorschlagBox = element("div");
+  const offenUeberschrift = element("h3", { text: "Offen" });
   const listeBox = element("ul", { klasse: "liste" });
   const erledigtBox = element("ul", { klasse: "liste" });
   const erledigtZaehler = element("summary", { text: "Erledigt" });
@@ -185,6 +186,57 @@ export function starten(api, bereich) {
     return element("span", { text: `Frist ${text}${fristDeutsch(frist)}`, klasse: `marke${art ? ` frist-${art}` : ""}` });
   }
 
+  // Ein Thema: Kopfzeile mit Haken, Titel und Marken; Kommentare und Aktionen erst nach dem Aufklappen.
+  const aufgeklappt = new Set();
+
+  function themaZeile(e) {
+    const schluessel = `${e.text}|${e.frist}`;
+    const k = kommentarFormular(e);
+    const zahl = (e.kommentare || []).length;
+    const art = e.frist ? fristStatus(e.frist) : "";
+    const marken = [
+      fristMarke(e.frist),
+      e.mailId ? element("span", { text: "Mail", klasse: "marke" }) : null,
+      zahl ? element("span", { text: zahl === 1 ? "1 Kommentar" : `${zahl} Kommentare`, klasse: "marke" }) : null,
+    ].filter(Boolean);
+    const details = element("details", { klasse: "aufgabe-details" }, [
+      element("summary", { klasse: "aufgabe-summary" }, [
+        element("span", { text: e.text, klasse: "aufgabe-text" }),
+        marken.length ? element("span", { klasse: "marken" }, marken) : null,
+      ]),
+      kommentarListe(e, true),
+      element("div", { klasse: "zeile" }, [
+        mailKnopf(e),
+        k.auf,
+        knopf("Ändern", () => bearbeiten(e), "knopf knopf-leise"),
+        knopf("Löschen", () => {
+          if (!confirm(`„${e.text}“ löschen?`)) return;
+          aendern((d) => {
+            const i = d.offen.findIndex((x) => gleich(x, e));
+            if (i < 0) return false;
+            d.offen.splice(i, 1);
+          }, "Gelöscht.");
+        }, "knopf knopf-leise"),
+      ]),
+      k.form,
+    ]);
+    details.open = aufgeklappt.has(schluessel);
+    details.addEventListener("toggle", () => {
+      if (details.open) aufgeklappt.add(schluessel); else aufgeklappt.delete(schluessel);
+    });
+    return element("li", { klasse: `eintrag aufgabe${art ? ` rand-${art}` : ""}` }, [
+      element("div", { klasse: "aufgabe-kopf" }, [
+        knopf("☐", () => aendern((d) => {
+          const i = d.offen.findIndex((x) => gleich(x, e));
+          if (i < 0) return false;
+          const [eintrag] = d.offen.splice(i, 1);
+          d.erledigt.unshift({ ...eintrag, frist: "", erledigt: datumIso() });
+        }, "Als erledigt markiert."), "knopf haken-knopf"),
+        details,
+      ]),
+    ]);
+  }
+
   function zeigen() {
     const daten = aufgabenParsen(stand.text);
 
@@ -214,35 +266,8 @@ export function starten(api, bereich) {
     }
 
     const offen = aufgabenSortieren(daten.offen);
-    listeBox.replaceChildren(...(offen.length
-      ? offen.map((e) => { const k = kommentarFormular(e); return element("li", { klasse: "eintrag aufgabe" }, [
-        element("div", { klasse: "aufgabe-kopf" }, [
-          knopf("☐", () => aendern((d) => {
-            const i = d.offen.findIndex((x) => x.text === e.text && x.frist === e.frist);
-            if (i < 0) return false;
-            const [eintrag] = d.offen.splice(i, 1);
-            d.erledigt.unshift({ ...eintrag, frist: "", erledigt: datumIso() });
-          }, "Als erledigt markiert."), "knopf haken-knopf"),
-          element("span", { text: e.text, klasse: "aufgabe-text" }),
-        ]),
-        fristMarke(e.frist),
-        kommentarListe(e, true),
-        element("div", { klasse: "zeile" }, [
-          mailKnopf(e),
-          k.auf,
-          knopf("Ändern", () => bearbeiten(e), "knopf knopf-leise"),
-          knopf("Löschen", () => {
-            if (!confirm(`„${e.text}“ löschen?`)) return;
-            aendern((d) => {
-              const i = d.offen.findIndex((x) => x.text === e.text && x.frist === e.frist);
-              if (i < 0) return false;
-              d.offen.splice(i, 1);
-            }, "Gelöscht.");
-          }, "knopf knopf-leise"),
-        ]),
-        k.form,
-      ]); })
-      : [element("li", { text: "Nichts offen.", klasse: "leise" })]));
+    offenUeberschrift.textContent = `Offen (${offen.length})`;
+    listeBox.replaceChildren(...(offen.length ? offen.map(themaZeile) : [element("li", { text: "Nichts offen.", klasse: "leise" })]));
 
     erledigtZaehler.textContent = `Erledigt (${daten.erledigt.length})`;
     erledigtBox.replaceChildren(...daten.erledigt.map((e) => element("li", { klasse: "eintrag" }, [
@@ -289,18 +314,21 @@ export function starten(api, bereich) {
       element("h2", { text: "Offene Themen" }),
       knopf("Neu laden", () => laden(), "knopf knopf-leise"),
     ]),
-    element("p", { klasse: "leise", text: "Abhaken, was erledigt ist. Änderungen werden sofort gespeichert." }),
+    element("p", { klasse: "leise", text: "Tippe auf ein Thema für Kommentare und weitere Aktionen. Änderungen werden sofort gespeichert." }),
     status,
     mailHinweis,
     mailBox,
     vorschlagBox,
-    element("h3", { text: "Offen" }),
+    offenUeberschrift,
     listeBox,
-    element("label", { text: "Neues Thema", attribute: { for: "aufgabe-text" } }),
-    neuText,
-    element("label", { text: "Frist (optional)", attribute: { for: "aufgabe-frist" } }),
-    neuFrist,
-    knopf("Hinzufügen", () => hinzufuegen(), "knopf knopf-zweitrangig"),
+    element("details", { klasse: "neu-thema" }, [
+      element("summary", { text: "Neues Thema hinzufügen" }),
+      element("label", { text: "Thema", attribute: { for: "aufgabe-text" } }),
+      neuText,
+      element("label", { text: "Frist (optional)", attribute: { for: "aufgabe-frist" } }),
+      neuFrist,
+      knopf("Hinzufügen", () => hinzufuegen(), "knopf knopf-zweitrangig"),
+    ]),
     erledigt,
   );
   laden();
