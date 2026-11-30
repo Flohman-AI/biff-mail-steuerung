@@ -138,7 +138,7 @@ test("workflowPruefen: aktiv blockiert nicht, ausgeschaltet zeigt Hinweis", asyn
 });
 
 import {
-  aufgabenParsen, aufgabenSortieren, aufgabenText, mailAnzeige, fristDeutsch, fristEinlesen, fristStatus,
+  aufgabenParsen, aufgabenSortieren, aufgabenText, mailAnzeige, kommentarBereinigen, fristDeutsch, fristEinlesen, fristStatus,
 } from "../hilfen.js";
 
 const AUFGABEN = `# Offene Themen
@@ -237,4 +237,44 @@ test("Mail anzeigen: Ergebnis prüfen", () => {
   assert.equal(mailAnzeige({ id, gefunden: false }, id).art, "nicht-gefunden");
   const m = mailAnzeige({ id, gefunden: true, datum: "2026-11-20T08:00:00", rolle: "Gegenseite", betreff: "B", text: "T" }, id);
   assert.deepEqual(m, { art: "mail", kopf: "20.11.2026 · von: Gegenseite", betreff: "B", text: "T" });
+});
+
+test("Aufgaben: Kommentare werden gelesen, erhalten und bereinigt", () => {
+  const roh = `# Offene Themen
+
+## Offen
+- [ ] Beleg (Frist: 2026-12-10) {Mail: <b@example.net>}
+  - Kommentar (2026-11-30): Erster Hinweis
+  - Kommentar (2026-12-01): Zweiter Hinweis mit (Frist: x) und {Klammern}
+- [ ] Ohne Kommentar
+
+## Erledigt
+- [x] Alt (erledigt: 2026-11-01)
+  - Kommentar (2026-10-30): Notiz
+`;
+  const d = aufgabenParsen(roh);
+  assert.deepEqual(d.offen[0].kommentare, [
+    { datum: "2026-11-30", text: "Erster Hinweis" },
+    { datum: "2026-12-01", text: "Zweiter Hinweis mit (Frist: x) und {Klammern}" },
+  ]);
+  assert.equal(d.offen[0].frist, "2026-12-10");
+  assert.equal(d.offen[0].mailId, "<b@example.net>");
+  assert.equal(d.offen[1].kommentare, undefined);
+  assert.equal(d.erledigt[0].kommentare[0].text, "Notiz");
+  assert.deepEqual(aufgabenParsen(aufgabenText(d)), d);
+  const text = aufgabenText(d);
+  assert.ok(text.includes("- [ ] Beleg (Frist: 2026-12-10) {Mail: <b@example.net>}\n  - Kommentar (2026-11-30): Erster Hinweis\n"));
+
+  d.offen[1].kommentare = [{ datum: "2026-12-02", text: "Zeile 1\n- [ ] eingeschmuggelt\n## Offen" }, { datum: "kaputt", text: "x" }];
+  const text2 = aufgabenText(d);
+  const zurueck = aufgabenParsen(text2);
+  assert.equal(zurueck.offen.length, 2);
+  assert.equal(zurueck.offen[1].kommentare.length, 1);
+  assert.equal(zurueck.offen[1].kommentare[0].text, "Zeile 1 - [ ] eingeschmuggelt ## Offen");
+});
+
+test("Kommentar bereinigen: Leerraum, Länge", () => {
+  assert.equal(kommentarBereinigen("  a \n b  "), "a b");
+  assert.equal(kommentarBereinigen("x".repeat(2000)).length, 1000);
+  assert.equal(kommentarBereinigen(null), "");
 });
