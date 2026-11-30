@@ -40,54 +40,83 @@ export function starten(api, bereich) {
   const historie = element("details", {}, [element("summary", { text: "Historie (Zusammenfassung) anzeigen" })]);
 
   // --- Suche --------------------------------------------------------------------------------
+  const QUELLEN = [
+    { wert: "", name: "Alle" },
+    { wert: "Fakten", name: "Fakten" },
+    { wert: "Historie", name: "Historie" },
+    { wert: "Offene Themen", name: "Themen" },
+  ];
+  const BEISPIELE = ["Frist", "Überweisung", "Arzt", "Rechnung"];
+  let quelle = "";
+  let kategorie = "";
+
   const suchfeld = element("input", {
-    attribute: { id: "gedaechtnis-suche", type: "search", placeholder: "Suchen, z. B. Klavier oder „20 %“", "aria-label": "Gedächtnis durchsuchen", autocomplete: "off", maxlength: "200" },
+    attribute: { id: "gedaechtnis-suche", type: "search", placeholder: "Stichwort suchen", "aria-label": "Gedächtnis durchsuchen", autocomplete: "off", maxlength: "200" },
   });
-  const quelleWahl = element("select", { attribute: { "aria-label": "Quelle" } }, [
-    element("option", { text: "Alle Quellen", attribute: { value: "" } }),
-    element("option", { text: "Fakten und Vereinbarungen", attribute: { value: "Fakten" } }),
-    element("option", { text: "Historie", attribute: { value: "Historie" } }),
-    element("option", { text: "Offene Themen", attribute: { value: "Offene Themen" } }),
+  const loeschen = knopf("×", () => { suchfeld.value = ""; quelle = ""; kategorie = ""; suchen(); suchfeld.focus(); }, "suche-loeschen");
+  loeschen.setAttribute("aria-label", "Suche zurücksetzen");
+  loeschen.hidden = true;
+  const feldBox = element("div", { klasse: "suche-feld" }, [suchfeld, loeschen]);
+  const quellenZeile = element("div", { klasse: "chips", attribute: { role: "group", "aria-label": "Quelle" } });
+  quellenZeile.hidden = true;
+  const kategorienZeile = element("div", { klasse: "chips", attribute: { role: "group", "aria-label": "Kategorie" } });
+  const beispiele = element("div", { klasse: "suche-beispiele" }, [
+    element("span", { text: "Zum Beispiel:", klasse: "leise" }),
+    ...BEISPIELE.map((b) => knopf(b, () => { suchfeld.value = b; suchen(); }, "chip")),
   ]);
-  const kategorieWahl = element("select", { attribute: { "aria-label": "Kategorie" } });
-  const trefferInfo = element("p", { klasse: "leise", attribute: { role: "status", "aria-live": "polite" } });
+  const trefferInfo = element("p", { klasse: "suche-info", attribute: { role: "status", "aria-live": "polite" } });
   const trefferListe = element("ul", { klasse: "liste suchtreffer" });
   const suchBox = element("div", { klasse: "suche-ergebnis", attribute: { hidden: "" } }, [trefferInfo, trefferListe]);
-  const filterZeile = element("div", { klasse: "suche-filter" }, [quelleWahl, kategorieWahl]);
 
-  function kategorienAktualisieren() {
-    const vorher = kategorieWahl.value;
-    const kategorien = [...new Set(eintraege.map((e) => e.kategorie).filter(Boolean))].sort();
-    kategorieWahl.replaceChildren(
-      element("option", { text: "Alle Kategorien", attribute: { value: "" } }),
-      ...kategorien.map((k) => element("option", { text: k, attribute: { value: k } })),
-    );
-    if (kategorien.includes(vorher)) kategorieWahl.value = vorher;
-  }
+  const chip = (text, aktiv, beiKlick, zahl) => {
+    const c = knopf(zahl === undefined ? text : `${text} · ${zahl}`, beiKlick, `chip${aktiv ? " chip-aktiv" : ""}`);
+    c.setAttribute("aria-pressed", String(aktiv));
+    return c;
+  };
 
   function suchen() {
     const anfrage = suchfeld.value.trim();
-    const aktiv = anfrage || quelleWahl.value || kategorieWahl.value;
+    const aktiv = !!(anfrage || quelle || kategorie);
+    loeschen.hidden = !aktiv;
     suchBox.hidden = !aktiv;
-    ansicht.hidden = !!aktiv || !bearbeiten.hidden;
-    bearbeitenKnopf.hidden = !!aktiv || !bearbeiten.hidden;
-    historie.hidden = !!aktiv;
-    if (!aktiv) return;
-    const treffer = gedaechtnisSuche(eintraege, anfrage, { quelle: quelleWahl.value, kategorie: kategorieWahl.value });
+    beispiele.hidden = aktiv;
+    const bearbeitet = !bearbeiten.hidden;
+    ansicht.hidden = aktiv || bearbeitet;
+    bearbeitenKnopf.hidden = aktiv || bearbeitet;
+    historie.hidden = aktiv || bearbeitet;
+    if (!aktiv) { quellenZeile.hidden = true; kategorienZeile.replaceChildren(); return; }
+
+    // Zahlen je Quelle und Kategorie gelten für die aktuelle Anfrage.
+    const nachKategorie = gedaechtnisSuche(eintraege, anfrage, { kategorie });
+    const nachQuelle = gedaechtnisSuche(eintraege, anfrage, { quelle });
+    const zahlQuelle = (q) => (q ? nachKategorie.filter((t) => t.eintrag.quelle === q).length : nachKategorie.length);
+    quellenZeile.replaceChildren(...QUELLEN.map((q) => chip(q.name, quelle === q.wert, () => { quelle = q.wert; suchen(); }, zahlQuelle(q.wert))));
+    quellenZeile.hidden = false;
+    const kategorien = [...new Set(eintraege.map((e) => e.kategorie).filter(Boolean))].sort();
+    kategorienZeile.replaceChildren(...(kategorien.length ? [
+      chip("Alle Kategorien", !kategorie, () => { kategorie = ""; suchen(); }),
+      ...kategorien.map((k) => chip(k, kategorie === k, () => { kategorie = kategorie === k ? "" : k; suchen(); },
+        nachQuelle.filter((t) => t.eintrag.kategorie === k).length)),
+    ] : []));
+
+    const treffer = gedaechtnisSuche(eintraege, anfrage, { quelle, kategorie });
     trefferInfo.textContent = treffer.length
-      ? `${treffer.length} ${treffer.length === 1 ? "Treffer" : "Treffer"}${treffer.length > MAX_TREFFER ? ` (die ersten ${MAX_TREFFER} werden angezeigt)` : ""}`
-      : "Kein Treffer. Alle Suchwörter müssen im selben Eintrag vorkommen.";
+      ? `${treffer.length} ${treffer.length === 1 ? "Eintrag" : "Einträge"} gefunden${treffer.length > MAX_TREFFER ? `, die ersten ${MAX_TREFFER} werden angezeigt` : ""}.`
+      : "Nichts gefunden. Alle Suchwörter müssen im selben Eintrag vorkommen – versuch es mit weniger oder kürzeren Wörtern.";
     trefferListe.replaceChildren(...treffer.slice(0, MAX_TREFFER).map(({ eintrag, treffer: stellen }) => {
-      const kopf = [eintrag.quelle, eintrag.abschnitt, eintrag.datum ? fristDeutsch(eintrag.datum) : "", eintrag.kategorie]
-        .filter(Boolean).map((t) => element("span", { text: t, klasse: "marke" }));
-      const text = element("div", { klasse: "treffer-text" },
-        hervorheben(eintrag.text, stellen).map((t) => (t.treffer ? element("mark", { text: t.text }) : document.createTextNode(t.text))));
-      return element("li", { klasse: "eintrag" }, [element("div", { klasse: "marken" }, kopf), text]);
+      const klasse = { Fakten: "quelle-fakten", Historie: "quelle-historie", "Offene Themen": "quelle-themen" }[eintrag.quelle] || "";
+      const einzelheiten = [eintrag.abschnitt, eintrag.datum ? fristDeutsch(eintrag.datum) : "", eintrag.kategorie].filter(Boolean).join(" · ");
+      return element("li", { klasse: `treffer ${klasse}` }, [
+        element("div", { klasse: "treffer-kopf" }, [
+          element("span", { text: eintrag.quelle === "Offene Themen" ? "Thema" : eintrag.quelle, klasse: "treffer-quelle" }),
+          element("span", { text: einzelheiten, klasse: "leise" }),
+        ]),
+        element("div", { klasse: "treffer-text" },
+          hervorheben(eintrag.text, stellen).map((t) => (t.treffer ? element("mark", { text: t.text }) : document.createTextNode(t.text)))),
+      ]);
     }));
   }
   suchfeld.addEventListener("input", suchen);
-  quelleWahl.addEventListener("change", suchen);
-  kategorieWahl.addEventListener("change", suchen);
 
   function modus(bearbeitenAn) {
     bearbeiten.hidden = !bearbeitenAn;
@@ -96,6 +125,7 @@ export function starten(api, bereich) {
     diffBox.replaceChildren();
     if (bearbeitenAn && stand) editor.value = stand.text;
     if (!bearbeitenAn) status.textContent = "";
+    suchen();
   }
 
   function diffZeigen() {
@@ -118,7 +148,6 @@ export function starten(api, bereich) {
         ...gedaechtnisEintraege("Historie", hist ? hist.text : ""),
         ...gedaechtnisEintraege("Offene Themen", aufgaben ? aufgaben.text : ""),
       ];
-      kategorienAktualisieren();
       suchen();
       ansicht.replaceChildren(darstellung(stand.text));
       historie.replaceChildren(historie.firstChild, darstellung(hist ? hist.text : ""));
@@ -161,8 +190,10 @@ export function starten(api, bereich) {
     element("p", { klasse: "leise", text: "Fakten und Vereinbarungen, die der Agent bei jeder Antwort berücksichtigt." }),
     status,
     element("label", { text: "Gedächtnis durchsuchen", attribute: { for: "gedaechtnis-suche" } }),
-    suchfeld,
-    filterZeile,
+    feldBox,
+    beispiele,
+    quellenZeile,
+    kategorienZeile,
     suchBox,
     ansicht,
     bearbeitenKnopf,
