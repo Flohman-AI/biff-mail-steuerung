@@ -278,3 +278,52 @@ test("Kommentar bereinigen: Leerraum, Länge", () => {
   assert.equal(kommentarBereinigen("x".repeat(2000)).length, 1000);
   assert.equal(kommentarBereinigen(null), "");
 });
+
+import { gedaechtnisEintraege, gedaechtnisSuche, hervorheben, suchbegriffe } from "../hilfen.js";
+
+const FAKTEN_BEISPIEL = `# Fakten und Vereinbarungen
+
+Kopftext ohne Abschnitt.
+
+## Feste Regeln
+- Ein Thread – ein Thema: Jedes Thema bekommt eine eigene E-Mail.
+
+## Automatisch ergänzt
+- 2026-11-24 [Frist] Zusage bis 01.12.2026 zum Klavierunterricht
+- 2026-11-25 [Vereinbarung] Übergaben um **16 Uhr** an der Schule
+`;
+
+test("Suche: Begriffe mit Anführungszeichen und Akzenten", () => {
+  assert.deepEqual(suchbegriffe(`Zahnspange "20 %"  Über`), ["zahnspange", "20 %", "uber"]);
+  assert.deepEqual(suchbegriffe("   "), []);
+});
+
+test("Suche: Einträge, Kategorie, UND-Verknüpfung, Filter", () => {
+  const e = [
+    ...gedaechtnisEintraege("Fakten", FAKTEN_BEISPIEL),
+    ...gedaechtnisEintraege("Offene Themen", "# Offene Themen\n\n## Offen\n- [ ] Zahnspange klären (Frist: 2026-12-03)\n  - Kommentar (2026-11-30): Plan kommt Freitag\n"),
+  ];
+  assert.equal(e.length, 4);
+  assert.deepEqual(e[1], { quelle: "Fakten", abschnitt: "Automatisch ergänzt", text: "Zusage bis 01.12.2026 zum Klavierunterricht", datum: "2026-11-24", kategorie: "Frist" });
+  assert.equal(e[2].text, "Übergaben um 16 Uhr an der Schule");
+  assert.equal(gedaechtnisSuche(e, "klavier").length, 1);
+  assert.equal(gedaechtnisSuche(e, "KLAVIER zusage").length, 1);
+  assert.equal(gedaechtnisSuche(e, "klavier schule").length, 0);
+  assert.equal(gedaechtnisSuche(e, "ubergaben").length, 1); // Akzente egal
+  assert.equal(gedaechtnisSuche(e, "frist").length, 2); // Kategorie bzw. Text
+  assert.equal(gedaechtnisSuche(e, "", { kategorie: "Frist" }).length, 1);
+  assert.equal(gedaechtnisSuche(e, "plan", { quelle: "Offene Themen" }).length, 1);
+  assert.equal(gedaechtnisSuche(e, "plan", { quelle: "Fakten" }).length, 0);
+  assert.equal(gedaechtnisSuche(e, "").length, 4);
+});
+
+test("Hervorheben: Positionen im Original (auch mit Umlauten)", () => {
+  const e = gedaechtnisEintraege("Fakten", FAKTEN_BEISPIEL);
+  const [r] = gedaechtnisSuche(e, "uebergaben ubergaben");
+  assert.equal(r, undefined);
+  const [treffer] = gedaechtnisSuche(e, "ubergaben schule");
+  const teile = hervorheben(treffer.eintrag.text, treffer.treffer);
+  assert.deepEqual(teile.filter((t) => t.treffer).map((t) => t.text), ["Übergaben", "Schule"]);
+  assert.equal(teile.map((t) => t.text).join(""), treffer.eintrag.text);
+  assert.deepEqual(hervorheben("abc", []), [{ text: "abc", treffer: false }]);
+});
