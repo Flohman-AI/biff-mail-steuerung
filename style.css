@@ -449,3 +449,20 @@ mark { background: var(--bernstein); color: #14202b; border-radius: 3px; padding
   overflow: auto;
 }
 
+
+/* Pop-up „Das kostet Tokens“ */
+.token-dialog {
+  width: calc(100vw - 2rem);
+  max-width: 26rem;
+  padding: 1.2rem;
+  border: 2px solid var(--akzent);
+  border-radius: 14px;
+  background: var(--flaeche, #fff);
+  color: inherit;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+.token-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+.token-dialog h2 { margin: 0 0 0.6rem; font-size: 1.15rem; }
+.token-dialog p { margin: 0 0 0.7rem; line-height: 1.45; }
+.token-dialog-knoepfe { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.token-dialog-knoepfe .knopf { flex: 1 1 8rem; margin: 0; }

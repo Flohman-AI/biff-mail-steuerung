@@ -131,13 +131,36 @@ export function knopf(text, beiKlick, klasse = "knopf") {
 
 // --- Hinweis auf API-Kosten --------------------------------------------------------------
 
-// Aktionen, die die Claude API aufrufen (Tokens = Kosten), brauchen eine ausdrückliche Bestätigung.
+// Aktionen, die die Claude API aufrufen (Tokens = Kosten), brauchen eine ausdrückliche Bestätigung
+// in einem Pop-up. Abbrechen, Escape und Tippen neben das Fenster lehnen ab.
 export function tokenWarnungText(beschreibung) {
-  return `Achtung: Diese Aktion ruft die Claude API auf und verbraucht Tokens (kostet Geld).\n\n${beschreibung}\n\nFortfahren?`;
+  return `Diese Aktion ruft die Claude API auf und verbraucht Tokens (kostet Geld).\n\n${beschreibung}`;
 }
 
-export function tokenWarnung(beschreibung) {
-  return confirm(tokenWarnungText(beschreibung));
+export function tokenDialogAnzeigen(beschreibung) {
+  return new Promise((fertig) => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "token-dialog";
+    dialog.setAttribute("aria-labelledby", "token-dialog-titel");
+    let antwort = false;
+    const abbrechen = knopf("Abbrechen", () => dialog.close(), "knopf knopf-zweitrangig");
+    const weiter = knopf("Trotzdem ausführen", () => { antwort = true; dialog.close(); });
+    dialog.append(
+      element("h2", { text: "Das kostet Tokens", attribute: { id: "token-dialog-titel" } }),
+      ...tokenWarnungText(beschreibung).split("\n\n").map((absatz) => element("p", { text: absatz })),
+      element("div", { klasse: "token-dialog-knoepfe" }, [abbrechen, weiter]),
+    );
+    dialog.addEventListener("click", (ereignis) => { if (ereignis.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => { dialog.remove(); fertig(antwort); });
+    document.body.append(dialog);
+    dialog.showModal();
+    abbrechen.focus();
+  });
+}
+
+// `abfrage` ist austauschbar (Tests); Standard ist das Pop-up. Ergebnis: Promise<boolean>.
+export function tokenWarnung(beschreibung, abfrage = tokenDialogAnzeigen) {
+  return abfrage(beschreibung);
 }
 
 // Dauerhafter Hinweis über den Knöpfen, die Tokens kosten.

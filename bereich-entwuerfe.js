@@ -105,7 +105,7 @@ export function starten(api, bereich) {
       status.textContent = "Bitte eine Anweisung eingeben.";
       return;
     }
-    if (!tokenWarnung("„Vorschlag holen“ lässt Claude den Entwurf überarbeiten: ein API-Aufruf mit dem Gedächtnis als Kontext.")) return;
+    if (!(await tokenWarnung("„Vorschlag holen“ lässt Claude den Entwurf überarbeiten: ein API-Aufruf mit dem Gedächtnis als Kontext."))) return;
     if (await aktion("vorschlag", { entwurf_id: gewaehlt.id, anweisung: text })) {
       const v = await cacheJsonLesen(api, "vorschlag.json");
       if (!v || v.id !== gewaehlt.id) {

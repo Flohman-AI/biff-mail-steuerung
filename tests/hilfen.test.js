@@ -330,18 +330,11 @@ test("Hervorheben: Positionen im Original (auch mit Umlauten)", () => {
 
 import { tokenWarnung, tokenWarnungText } from "../aktionen.js";
 
-test("Token-Warnung: Text und Bestätigung", () => {
+test("Token-Warnung: Text und Bestätigung per Pop-up", async () => {
   const text = tokenWarnungText("Ein API-Aufruf.");
   assert.ok(text.includes("Claude API") && text.includes("Tokens") && text.includes("Ein API-Aufruf."));
-  const alt = globalThis.confirm;
-  try {
-    let gefragt = "";
-    globalThis.confirm = (t) => { gefragt = t; return false; };
-    assert.equal(tokenWarnung("x"), false);
-    assert.ok(gefragt.includes("kostet Geld"));
-    globalThis.confirm = () => true;
-    assert.equal(tokenWarnung("x"), true);
-  } finally {
-    globalThis.confirm = alt;
-  }
+  let gefragt = "";
+  assert.equal(await tokenWarnung("x", async (t) => { gefragt = t; return false; }), false);
+  assert.equal(gefragt, "x");
+  assert.equal(await tokenWarnung("x", async () => true), true);
 });

@@ -59,7 +59,7 @@ export function starten(api, bereich) {
   async function umschalten() {
     if (aktiv === null) return;
     if (aktiv && !confirm("Automatischen Lauf ausschalten? Neue Mails werden dann erst verarbeitet, wenn du ihn wieder einschaltest oder den Agent von Hand startest.")) return;
-    if (!aktiv && !tokenWarnung("Der automatische Lauf startet alle 20 Minuten und ruft für jede neue Mail in ai_queue die API auf. Ohne neue Mails entstehen keine Tokens.")) return;
+    if (!aktiv && !(await tokenWarnung("Der automatische Lauf startet alle 20 Minuten und ruft für jede neue Mail in ai_queue die API auf. Ohne neue Mails entstehen keine Tokens."))) return;
     schalter.disabled = true;
     try {
       const aktion = aktiv ? "disable" : "enable";
