@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
-  <title>biff-mail Steuerung</title>
+  <title>Leitstand</title>
   <meta name="theme-color" content="#10213a">
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,8 +19,8 @@
 <body>
   <header class="kopf">
     <div class="kopf-innen">
-      <h1><img class="logo" src="logo.svg" alt="" width="36" height="36"><span>biff-mail Steuerung</span></h1>
-      <button id="abmelden" class="knopf knopf-leise" type="button" hidden>Abmelden</button>
+      <h1><img class="logo" src="logo.svg" alt="" width="36" height="36"><span>Leitstand</span></h1>
+      <button id="abmelden" class="abmelden-icon" type="button" aria-label="Abmelden" title="Abmelden" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></svg></button>
     </div>
   </header>
 
@@ -49,8 +49,6 @@
 
     <!-- App: erst nach erfolgreicher Prüfung des Tokens sichtbar -->
     <section id="app" hidden>
-      <p id="repo-info" class="hinweis"></p>
-
       <nav class="reiter" aria-label="Bereiche">
         <button class="reiter-knopf" type="button" data-ziel="bereich-agent" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Agent</span></button>
         <button class="reiter-knopf" type="button" data-ziel="bereich-aufgaben"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="m4 6 2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7"/></svg><span>Offene Themen</span></button>
