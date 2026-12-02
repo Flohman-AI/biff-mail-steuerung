@@ -466,3 +466,51 @@ mark { background: var(--bernstein); color: #14202b; border-radius: 3px; padding
 .token-dialog p { margin: 0 0 0.7rem; line-height: 1.45; }
 .token-dialog-knoepfe { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.4rem; }
 .token-dialog-knoepfe .knopf { flex: 1 1 8rem; margin: 0; }
+
+/* Fakten auswählen und archivieren */
+.fakten-abschnitt, .archiv-box {
+  margin: 0.5rem 0;
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  background: var(--flaeche);
+}
+.fakten-abschnitt > summary, .archiv-box > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 0.8rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.fakten-abschnitt > summary .chip { margin-left: auto; }
+.fakten-liste { list-style: none; margin: 0; padding: 0 0.4rem 0.4rem; }
+.fakt label {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  padding: 0.6rem 0.4rem;
+  border-top: 1px solid var(--rand);
+  cursor: pointer;
+  line-height: 1.4;
+}
+.fakt input[type="checkbox"] { flex: none; width: 1.3rem; height: 1.3rem; margin-top: 0.1rem; }
+.fakt-gewaehlt { background: color-mix(in srgb, var(--akzent) 10%, transparent); }
+.fakt-meta { display: block; font-size: 0.8rem; opacity: 0.7; }
+.auswahl-leiste {
+  position: sticky;
+  bottom: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.8rem;
+  padding: 0.7rem 0.8rem;
+  border: 2px solid var(--akzent);
+  border-radius: 14px;
+  background: var(--flaeche);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.auswahl-leiste span { flex: 1 1 100%; font-weight: 600; }
+.auswahl-leiste .knopf { flex: 1 1 8rem; margin: 0; width: auto; }
+.abschnitt-name { flex: 1 1 auto; }
