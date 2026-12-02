@@ -68,7 +68,6 @@ function appZeigen(repo) {
   el("anmeldung").hidden = true;
   el("app").hidden = false;
   el("abmelden").hidden = false;
-  el("repo-info").textContent = `Verbunden mit ${repo.full_name}${repo.private ? " (privat)" : ""}.`;
   meldung("");
 }
 

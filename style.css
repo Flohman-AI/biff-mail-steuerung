@@ -255,7 +255,6 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: v
   background: var(--bernstein-weich);
 }
 #neue-version { max-width: 44rem; margin: 0.75rem auto 0; }
-#repo-info { margin: 1rem 0 0; font-size: 0.9rem; }
 
 .marke {
   display: inline-block;
@@ -554,3 +553,22 @@ button.haken-knopf::before { content: ""; position: absolute; inset: -0.6rem; }
 .erledigt-inhalt { flex: 1; min-width: 0; }
 
 button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height: 1.6rem; max-width: 1.6rem; }
+
+/* Abmelden als Icon in der Kopfzeile */
+.abmelden-icon {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--kopf-text);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.abmelden-icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.abmelden-icon:hover { background: rgba(255, 255, 255, 0.14); }
+.abmelden-icon:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
