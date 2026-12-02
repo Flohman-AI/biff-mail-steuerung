@@ -572,3 +572,62 @@ button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height
 .abmelden-icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .abmelden-icon:hover { background: rgba(255, 255, 255, 0.14); }
 .abmelden-icon:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Zeitplan: Schalter, Auswahl, Vorschau */
+.zeitplan-karten { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; margin: 0.8rem 0; }
+.zeitplan-karten .chips { flex-wrap: wrap; }
+.zeitplan-karten .karte-innen {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--rand);
+  border-radius: 14px;
+  background: var(--flaeche);
+}
+.zeitplan-form h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.schalter-titel { font-weight: 600; }
+.schalter-status { font-size: 0.9rem; color: var(--leise); }
+.schalter-status.schalter-an { color: var(--gruen); font-weight: 600; }
+.schalter-knopf {
+  position: relative;
+  flex: none;
+  width: 3.4rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid var(--haken-rand);
+  border-radius: 999px;
+  background: var(--haken-rand);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.schalter-daumen {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(2rem - 8px);
+  height: calc(2rem - 8px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: transform 160ms ease;
+}
+.schalter-knopf[aria-checked="true"] { background: var(--gruen); border-color: var(--gruen); }
+.schalter-knopf[aria-checked="true"] .schalter-daumen { transform: translateX(1.4rem); }
+.schalter-knopf:disabled { opacity: 0.55; cursor: progress; }
+.schalter-knopf:focus-visible { outline: 3px solid color-mix(in srgb, var(--akzent) 45%, transparent); outline-offset: 2px; }
+.feld-gruppe { margin: 0.8rem 0; }
+.feld-titel { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.92rem; }
+.zeit-zeile { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.zeit-zeile label { margin: 0; font-weight: 400; }
+.zeit-zeile select {
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  border: 2px solid var(--rand);
+  border-radius: 10px;
+  background: var(--flaeche);
+  color: inherit;
+  font: inherit;
+}
+.zeit-zeile select:focus-visible { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-weich); }
+.plan-vorschau { margin: 0.8rem 0; padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--akzent-weich); }
+.plan-vorschau-text { font-weight: 600; }
+.plan-kosten { margin-top: 0.25rem; font-size: 0.92rem; }
+.plan-kosten-hoch { color: var(--fehler); font-weight: 600; }

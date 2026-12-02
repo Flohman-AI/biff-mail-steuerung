@@ -395,3 +395,41 @@ test("Zurückholen legt fehlenden Abschnitt wieder an; Tokenschätzung", () => {
   assert.ok(r.fakten.endsWith("## Alt\n- Etwas\n"));
   assert.equal(tokenSchaetzung("a".repeat(70)), 20);
 });
+
+import {
+  cronAusYaml, cronBauen, cronInYaml, cronParsen, laeufeProMonat, stundenAusFenster, stundenFenster, stundenZuLokal, stundenZuUtc,
+} from "../hilfen.js";
+
+test("Cron lesen und bauen", () => {
+  const p = cronParsen("*/20 5-21 * * *");
+  assert.equal(p.takt, 20);
+  assert.equal(p.stunden.length, 17);
+  assert.equal(p.tage.length, 7);
+  assert.equal(cronBauen(p), "*/20 5-21 * * *");
+  assert.equal(cronBauen({ takt: 60, stunden: [22, 23, 0, 1], tage: [1, 2, 3, 4, 5] }), "0 0-1,22-23 * * 1-5");
+  assert.equal(cronBauen({ takt: 15, stunden: [8], tage: [6, 0] }), "*/15 8 * * 0,6");
+  assert.deepEqual(cronParsen("0 0-1,22-23 * * 1-5").stunden, [0, 1, 22, 23]);
+  assert.equal(cronParsen("*/7 5-21 * * *"), null);
+  assert.equal(cronParsen("*/20 5-21 1 * *"), null);
+  assert.throws(() => cronBauen({ takt: 20, stunden: [], tage: [1] }), /Stunde/);
+  assert.throws(() => cronBauen({ takt: 3, stunden: [1], tage: [1] }), /Takt/);
+});
+
+test("Cron in agent.yml ersetzen, Rest bleibt unverändert", () => {
+  const yaml = 'on:\n  schedule:\n    - cron: "*/20 5-21 * * *"  # Kommentar\n  workflow_dispatch:\n';
+  assert.equal(cronAusYaml(yaml), "*/20 5-21 * * *");
+  assert.equal(cronInYaml(yaml, "*/10 6-20 * * 1-5"), 'on:\n  schedule:\n    - cron: "*/10 6-20 * * 1-5"  # Kommentar\n  workflow_dispatch:\n');
+  assert.throws(() => cronInYaml(yaml + '    - cron: "0 1 * * *"\n', "*/5 * * * *"), /nicht genau/);
+  assert.throws(() => cronInYaml(yaml, '*/5 * * * *"; rm'), /Ungültig/);
+});
+
+test("Lokale Stunden, Fenster, Monatsschätzung, nächster Lauf mit Wochentagen", () => {
+  assert.deepEqual(stundenZuLokal([5, 6, 22], 1), [6, 7, 23]);
+  assert.deepEqual(stundenZuUtc([6, 23], 1), [5, 22]);
+  assert.deepEqual(stundenFenster([22, 23, 0, 1]), { von: 22, bis: 1 });
+  assert.equal(stundenFenster([1, 5]), null);
+  assert.deepEqual(stundenAusFenster(22, 1), [22, 23, 0, 1]);
+  assert.equal(laeufeProMonat({ takt: 20, stunden: Array.from({ length: 17 }, (_, i) => i + 5), tage: [0, 1, 2, 3, 4, 5, 6] }), 1547);
+  const plan = { minutenTakt: 60, stunden: [8], tage: [1] }; // montags 8 Uhr UTC
+  assert.equal(naechsterGeplanterLauf(new Date("2026-12-03T10:00:00Z"), plan).toISOString(), "2026-12-07T08:00:00.000Z");
+});
