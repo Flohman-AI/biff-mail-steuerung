@@ -18,6 +18,7 @@ Repo `biff-mail-agent`. Ohne Token sieht niemand etwas.
 7. **Permissions → Repository permissions:**
    - **Actions:** Read and write (Agent starten, Status, Zeitplan)
    - **Contents:** Read and write (Gedächtnis ansehen und bearbeiten)
+   - **Workflows:** Read and write (nur nötig, wenn du den Zeitplan auf der Steuerseite ändern willst; ohne diese Berechtigung funktionieren Ein/Aus und alles andere trotzdem)
    - **Metadata:** Read-only (wird automatisch gesetzt)
 8. **Generate token** und den Token (`github_pat_…`) sofort kopieren.
 9. Steuerseite öffnen, Token einfügen, **Anmelden**.

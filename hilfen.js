@@ -55,16 +55,123 @@ export function ergebnisText(eintrag) {
 }
 
 // Nächster geplanter Lauf (ungefähr; GitHub startet oft einige Minuten später).
-export function naechsterGeplanterLauf(jetzt, { minutenTakt, stundeVonUtc, stundeBisUtc }) {
+// Plan: { minutenTakt, stundeVonUtc, stundeBisUtc } oder { minutenTakt, stunden: [UTC-Stunden], tage: [0–6, 0 = Sonntag] }.
+export function naechsterGeplanterLauf(jetzt, plan) {
+  const { minutenTakt } = plan;
+  const stunden = plan.stunden || null;
+  const tage = plan.tage || null;
   const t = new Date(jetzt.getTime());
   t.setUTCSeconds(0, 0);
   t.setUTCMinutes(Math.floor(t.getUTCMinutes() / minutenTakt) * minutenTakt + minutenTakt);
-  for (let i = 0; i < 2 * 24 * (60 / minutenTakt); i++) {
+  const schritte = 8 * 24 * (60 / minutenTakt);
+  for (let i = 0; i < schritte; i++) {
     const h = t.getUTCHours();
-    if (h >= stundeVonUtc && h <= stundeBisUtc) return t;
+    const stundeOk = stunden ? stunden.includes(h) : h >= plan.stundeVonUtc && h <= plan.stundeBisUtc;
+    if (stundeOk && (!tage || tage.includes(t.getUTCDay()))) return t;
     t.setUTCMinutes(t.getUTCMinutes() + minutenTakt);
   }
   return null;
+}
+
+// --- Zeitplan (cron in agent.yml) -------------------------------------------------------------
+
+export const TAKTE = Object.freeze([5, 10, 15, 20, 30, 60]);
+const CRON_ZEILE = /^(\s*-\s*cron:\s*)"([^"]*)"(.*)$/m;
+
+function bereicheLesen(feld, max) {
+  const menge = new Set();
+  for (const teil of feld.split(",")) {
+    const m = /^(\d+)(?:-(\d+))?$/.exec(teil);
+    if (!m) return null;
+    const von = Number(m[1]);
+    const bis = m[2] === undefined ? von : Number(m[2]);
+    if (von > bis || bis > max) return null;
+    for (let i = von; i <= bis; i++) menge.add(i);
+  }
+  return [...menge].sort((x, y) => x - y);
+}
+
+function bereicheSchreiben(zahlen) {
+  const teile = [];
+  for (let i = 0; i < zahlen.length;) {
+    let j = i;
+    while (j + 1 < zahlen.length && zahlen[j + 1] === zahlen[j] + 1) j++;
+    teile.push(j > i ? `${zahlen[i]}-${zahlen[j]}` : String(zahlen[i]));
+    i = j + 1;
+  }
+  return teile.join(",");
+}
+
+// „*/20 5-21 * * *“ → { takt, stunden, tage } oder null, wenn der Ausdruck nicht in dieses Schema passt.
+export function cronParsen(text) {
+  const felder = String(text || "").trim().split(/\s+/);
+  if (felder.length !== 5 || felder[2] !== "*" || felder[3] !== "*") return null;
+  let takt;
+  if (felder[0] === "0") takt = 60;
+  else {
+    const m = /^\*\/(\d+)$/.exec(felder[0]);
+    takt = m ? Number(m[1]) : 0;
+  }
+  if (!TAKTE.includes(takt)) return null;
+  const stunden = felder[1] === "*" ? Array.from({ length: 24 }, (_, i) => i) : bereicheLesen(felder[1], 23);
+  let tage = felder[4] === "*" ? [0, 1, 2, 3, 4, 5, 6] : bereicheLesen(felder[4].replace(/7/g, "0"), 6);
+  if (!stunden || !tage) return null;
+  tage = [...new Set(tage)].sort((x, y) => x - y);
+  return { takt, stunden, tage };
+}
+
+export function cronBauen({ takt, stunden, tage }) {
+  if (!TAKTE.includes(takt)) throw new Error("Ungültiger Takt.");
+  const s = [...new Set(stunden)].filter((x) => Number.isInteger(x) && x >= 0 && x <= 23).sort((x, y) => x - y);
+  const t = [...new Set(tage)].filter((x) => Number.isInteger(x) && x >= 0 && x <= 6).sort((x, y) => x - y);
+  if (!s.length) throw new Error("Mindestens eine Stunde wählen.");
+  if (!t.length) throw new Error("Mindestens einen Wochentag wählen.");
+  return `${takt === 60 ? "0" : `*/${takt}`} ${s.length === 24 ? "*" : bereicheSchreiben(s)} * * ${t.length === 7 ? "*" : bereicheSchreiben(t)}`;
+}
+
+export function cronAusYaml(yaml) {
+  const m = CRON_ZEILE.exec(String(yaml || ""));
+  return m ? m[2] : null;
+}
+
+// Ersetzt nur den Cron-Ausdruck; alles andere in der Datei bleibt unverändert.
+export function cronInYaml(yaml, cron) {
+  if (!/^[0-9*/,\- ]+$/.test(cron)) throw new Error("Ungültiger Cron-Ausdruck.");
+  const treffer = String(yaml).match(new RegExp(CRON_ZEILE.source, "gm"));
+  if (!treffer || treffer.length !== 1) throw new Error("In agent.yml wurde nicht genau ein Zeitplan gefunden.");
+  return yaml.replace(CRON_ZEILE, (_, vor, __, nach) => `${vor}"${cron}"${nach}`);
+}
+
+// UTC-Stunden ↔ lokale Stunden (nur ganze Stunden Abstand; sonst unverändert).
+export function stundenZuLokal(stundenUtc, versatz) {
+  return stundenUtc.map((h) => (h + versatz + 24) % 24).sort((x, y) => x - y);
+}
+export function stundenZuUtc(stundenLokal, versatz) {
+  return stundenLokal.map((h) => (h - versatz + 24) % 24).sort((x, y) => x - y);
+}
+
+// Aufeinanderfolgende Stunden (auch über Mitternacht) → { von, bis } oder null.
+export function stundenFenster(stunden) {
+  const s = [...new Set(stunden)].sort((x, y) => x - y);
+  if (!s.length) return null;
+  if (s.length === 24) return { von: 0, bis: 23 };
+  for (const start of s) {
+    let ok = true;
+    for (let i = 0; i < s.length; i++) if (!s.includes((start + i) % 24)) { ok = false; break; }
+    if (ok) return { von: start, bis: (start + s.length - 1) % 24 };
+  }
+  return null;
+}
+
+export function stundenAusFenster(von, bis) {
+  const liste = [];
+  for (let h = von; ; h = (h + 1) % 24) { liste.push(h); if (h === bis || liste.length === 24) break; }
+  return liste;
+}
+
+// Grobe Schätzung: jeder Lauf kostet mindestens eine Actions-Minute.
+export function laeufeProMonat({ takt, stunden, tage }) {
+  return Math.round((60 / takt) * stunden.length * tage.length * (52 / 12));
 }
 
 // Zeilenweiser Vergleich (LCS) für „Änderungen anzeigen“: [{art: "gleich"|"neu"|"weg", zeile}].
