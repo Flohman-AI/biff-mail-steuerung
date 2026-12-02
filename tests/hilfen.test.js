@@ -338,3 +338,60 @@ test("Token-Warnung: Text und Bestätigung per Pop-up", async () => {
   assert.equal(gefragt, "x");
   assert.equal(await tokenWarnung("x", async () => true), true);
 });
+
+import { faktenArchivieren, faktenZeilen, faktenZurueckholen, tokenSchaetzung } from "../hilfen.js";
+
+const FAKTEN_ARCHIV_TEST = `# Fakten
+
+## Feste Regeln
+- Regel eins
+
+## Automatisch ergänzt
+- 2026-11-26 [Termin] Klavier am Montag.
+- 2026-11-26 [Betrag] 2 Euro Kuchen.
+
+## Arztkontakte
+- Zahnarzt: Termin
+`;
+
+test("faktenZeilen liest Abschnitt, Datum, Kategorie", () => {
+  const z = faktenZeilen(FAKTEN_ARCHIV_TEST);
+  assert.equal(z.length, 4);
+  assert.deepEqual([z[1].abschnitt, z[1].datum, z[1].kategorie, z[1].text], ["Automatisch ergänzt", "2026-11-26", "Termin", "Klavier am Montag."]);
+  assert.equal(z[0].zeile, "- Regel eins");
+});
+
+test("Archivieren verschiebt Zeile mit Marke, Zurückholen stellt sie wieder her", () => {
+  const z = faktenZeilen(FAKTEN_ARCHIV_TEST);
+  const r = faktenArchivieren(FAKTEN_ARCHIV_TEST, "", [z[1]], "2026-12-02");
+  assert.equal(r.anzahl, 1);
+  assert.ok(!r.fakten.includes("Klavier"));
+  assert.ok(r.fakten.includes("2 Euro Kuchen") && r.fakten.includes("## Arztkontakte"));
+  assert.ok(r.archiv.startsWith("# Archiv"));
+  assert.ok(r.archiv.includes("## Automatisch ergänzt\n- 2026-11-26 [Termin] Klavier am Montag. {archiviert: 2026-12-02}"));
+  const a = faktenZeilen(r.archiv);
+  assert.equal(a[0].archiviertAm, "2026-12-02");
+  assert.equal(a[0].zeile, z[1].zeile);
+  const zurueck = faktenZurueckholen(r.fakten, r.archiv, [a[0]]);
+  assert.equal(zurueck.anzahl, 1);
+  assert.ok(zurueck.fakten.includes("- 2026-11-26 [Termin] Klavier am Montag.\n- 2026-11-26 [Betrag] 2 Euro Kuchen.") || zurueck.fakten.includes("Klavier am Montag.\n"));
+  assert.ok(!zurueck.fakten.includes("archiviert"));
+  assert.ok(!faktenZeilen(zurueck.archiv).length);
+});
+
+test("Archivieren: zweiter Eintrag aus anderem Abschnitt, geänderte Datei wird erkannt", () => {
+  const z = faktenZeilen(FAKTEN_ARCHIV_TEST);
+  const r1 = faktenArchivieren(FAKTEN_ARCHIV_TEST, "", [z[1]], "2026-12-02");
+  const r2 = faktenArchivieren(r1.fakten, r1.archiv, [z[3]], "2026-12-03");
+  assert.ok(r2.archiv.includes("## Arztkontakte\n- Zahnarzt: Termin {archiviert: 2026-12-03}"));
+  assert.equal(r2.archiv.match(/## Automatisch ergänzt/g).length, 1);
+  assert.throws(() => faktenArchivieren(FAKTEN_ARCHIV_TEST.replace("Klavier", "Geige"), "", [z[1]]), /neu laden/);
+});
+
+test("Zurückholen legt fehlenden Abschnitt wieder an; Tokenschätzung", () => {
+  const archiv = "# Archiv\n\n## Alt\n- Etwas {archiviert: 2026-12-02}\n";
+  const a = faktenZeilen(archiv);
+  const r = faktenZurueckholen("# Fakten\n", archiv, [a[0]]);
+  assert.ok(r.fakten.endsWith("## Alt\n- Etwas\n"));
+  assert.equal(tokenSchaetzung("a".repeat(70)), 20);
+});

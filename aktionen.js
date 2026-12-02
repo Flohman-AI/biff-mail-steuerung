@@ -137,17 +137,18 @@ export function tokenWarnungText(beschreibung) {
   return `Diese Aktion ruft die Claude API auf und verbraucht Tokens (kostet Geld).\n\n${beschreibung}`;
 }
 
-export function tokenDialogAnzeigen(beschreibung) {
+// Allgemeines Bestätigungs-Pop-up: Promise<boolean>. Abbrechen ist vorausgewählt.
+export function bestaetigen(titel, absaetze, jaText = "Fortfahren") {
   return new Promise((fertig) => {
     const dialog = document.createElement("dialog");
     dialog.className = "token-dialog";
     dialog.setAttribute("aria-labelledby", "token-dialog-titel");
     let antwort = false;
     const abbrechen = knopf("Abbrechen", () => dialog.close(), "knopf knopf-zweitrangig");
-    const weiter = knopf("Trotzdem ausführen", () => { antwort = true; dialog.close(); });
+    const weiter = knopf(jaText, () => { antwort = true; dialog.close(); });
     dialog.append(
-      element("h2", { text: "Das kostet Tokens", attribute: { id: "token-dialog-titel" } }),
-      ...tokenWarnungText(beschreibung).split("\n\n").map((absatz) => element("p", { text: absatz })),
+      element("h2", { text: titel, attribute: { id: "token-dialog-titel" } }),
+      ...absaetze.map((absatz) => element("p", { text: absatz })),
       element("div", { klasse: "token-dialog-knoepfe" }, [abbrechen, weiter]),
     );
     dialog.addEventListener("click", (ereignis) => { if (ereignis.target === dialog) dialog.close(); });
@@ -156,6 +157,10 @@ export function tokenDialogAnzeigen(beschreibung) {
     dialog.showModal();
     abbrechen.focus();
   });
+}
+
+export function tokenDialogAnzeigen(beschreibung) {
+  return bestaetigen("Das kostet Tokens", tokenWarnungText(beschreibung).split("\n\n"), "Trotzdem ausführen");
 }
 
 // `abfrage` ist austauschbar (Tests); Standard ist das Pop-up. Ergebnis: Promise<boolean>.

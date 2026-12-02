@@ -1,14 +1,16 @@
 // Bereich „Gedächtnis“: memory/fakten_und_vereinbarungen.md ansehen und bearbeiten (#29).
 // Gespeichert wird als Commit direkt auf main (Ausnahme für memory/, CLAUDE.md Abschnitt 7).
 import { ApiFehler } from "./api.js?v=__VERSION__";
-import { dateiLesen, dateiSchreiben, element, knopf } from "./aktionen.js?v=__VERSION__";
+import { bestaetigen, dateiLesen, dateiSchreiben, element, knopf } from "./aktionen.js?v=__VERSION__";
 import {
-  gedaechtnisEintraege, gedaechtnisSuche, hervorheben, markdownBloecke, fristDeutsch, zeilenDiff,
+  faktenArchivieren, faktenZeilen, faktenZurueckholen, gedaechtnisEintraege, gedaechtnisSuche, hervorheben,
+  markdownBloecke, fristDeutsch, tokenSchaetzung, zeilenDiff,
 } from "./hilfen.js?v=__VERSION__";
 
 const FAKTEN = "memory/fakten_und_vereinbarungen.md";
 const HISTORIE = "memory/historie_zusammenfassung.md";
 const AUFGABEN = "memory/aufgaben.md";
+const ARCHIV = "memory/archiv.md";
 const MAX_TREFFER = 100;
 
 function darstellung(text) {
@@ -24,9 +26,12 @@ function darstellung(text) {
 export function starten(api, bereich) {
   bereich.replaceChildren();
   let stand = null; // { text, sha } beim Laden
+  let archivStand = null; // { text, sha } oder null (Datei fehlt noch)
+  const gewaehlt = new Map(); // Schlüssel → Eintrag (Fakten oder Archiv)
+  let waehlArt = ""; // "fakten" | "archiv"
   let eintraege = []; // durchsuchbare Einträge aus allen Memory-Dateien
   const status = element("p", { klasse: "status", attribute: { role: "status", "aria-live": "polite" } });
-  const ansicht = element("div");
+  const ansicht = element("div", {}, []);
   const editor = element("textarea", { attribute: { "aria-label": "Fakten und Vereinbarungen bearbeiten", spellcheck: "true" } });
   const diffBox = element("div", { klasse: "diff" });
   const bearbeiten = element("div", { attribute: { hidden: "" } }, [
@@ -136,12 +141,153 @@ export function starten(api, bereich) {
       : [element("p", { text: "Keine Änderungen.", klasse: "leise" })]));
   }
 
+  // --- Fakten auswählen und archivieren ----------------------------------------------------
+  const faktenBox = element("div", { klasse: "fakten-box" });
+  const archivBox = element("details", { klasse: "archiv-box" });
+  const leiste = element("div", { klasse: "auswahl-leiste", attribute: { hidden: "", role: "region", "aria-label": "Auswahl" } });
+  const schluessel = (e) => `${e.abschnitt}\n${e.zeile}`;
+
+  function auswahlLeiste() {
+    if (!gewaehlt.size) { leiste.hidden = true; return; }
+    const tokens = [...gewaehlt.values()].reduce((summe, e) => summe + tokenSchaetzung(e.zeile), 0);
+    const archivieren = waehlArt === "fakten";
+    leiste.replaceChildren(
+      element("span", {
+        text: archivieren
+          ? `${gewaehlt.size} ausgewählt · spart ca. ${tokens} Tokens je Lauf`
+          : `${gewaehlt.size} ausgewählt`,
+      }),
+      knopf(archivieren ? "Archivieren" : "Zurückholen", () => umlagern(), "knopf"),
+      knopf("Auswahl aufheben", () => { gewaehlt.clear(); anzeigenListen(); }, "knopf knopf-leise"),
+    );
+    leiste.hidden = false;
+  }
+
+  function eintragZeile(e, art) {
+    const feld = element("input", { attribute: { type: "checkbox" } });
+    feld.checked = gewaehlt.has(schluessel(e));
+    feld.addEventListener("change", () => {
+      if (waehlArt !== art) { gewaehlt.clear(); waehlArt = art; }
+      if (feld.checked) gewaehlt.set(schluessel(e), e); else gewaehlt.delete(schluessel(e));
+      anzeigenListen();
+    });
+    const meta = [e.kategorie, e.datum ? fristDeutsch(e.datum) : "", e.archiviertAm ? `archiviert ${fristDeutsch(e.archiviertAm)}` : ""].filter(Boolean).join(" · ");
+    return element("li", { klasse: `fakt${feld.checked ? " fakt-gewaehlt" : ""}` }, [
+      element("label", {}, [feld, element("span", {}, [
+        meta ? element("span", { text: meta, klasse: "fakt-meta" }) : null,
+        element("span", { text: e.text, klasse: "fakt-text" }),
+      ])]),
+    ]);
+  }
+
+  function abschnittsListe(eintraegeListe, art, offen) {
+    const nachAbschnitt = new Map();
+    for (const e of eintraegeListe) {
+      if (!nachAbschnitt.has(e.abschnitt)) nachAbschnitt.set(e.abschnitt, []);
+      nachAbschnitt.get(e.abschnitt).push(e);
+    }
+    return [...nachAbschnitt].map(([name, liste]) => {
+      const alle = element("button", {
+        text: liste.every((e) => gewaehlt.has(schluessel(e))) ? "Keine wählen" : "Alle wählen",
+        klasse: "chip", attribute: { type: "button" },
+      });
+      alle.addEventListener("click", (ereignis) => {
+        ereignis.preventDefault();
+        if (waehlArt !== art) { gewaehlt.clear(); waehlArt = art; }
+        const alleGewaehlt = liste.every((e) => gewaehlt.has(schluessel(e)));
+        for (const e of liste) { if (alleGewaehlt) gewaehlt.delete(schluessel(e)); else gewaehlt.set(schluessel(e), e); }
+        anzeigenListen();
+      });
+      const kopf = element("summary", {}, [
+        element("span", { text: `${name} · ${liste.length}`, klasse: "abschnitt-name" }),
+        element("span", { text: `ca. ${tokenSchaetzung(liste.map((e) => e.zeile).join("\n"))} Tokens`, klasse: "leise" }),
+        alle,
+      ]);
+      const details = element("details", { klasse: "fakten-abschnitt", attribute: { "data-name": name, ...(offen ? { open: "" } : {}) } }, [
+        kopf, element("ul", { klasse: "fakten-liste" }, liste.map((e) => eintragZeile(e, art))),
+      ]);
+      return details;
+    });
+  }
+
+  function anzeigenListen() {
+    if (!stand) return;
+    const fakten = faktenZeilen(stand.text);
+    const gesamt = tokenSchaetzung(fakten.map((e) => e.zeile).join("\n"));
+    const offen = new Set([...faktenBox.querySelectorAll("details[open]")].map((d) => d.dataset.name));
+    faktenBox.replaceChildren(
+      element("p", { klasse: "leise", text: `${fakten.length} Fakten im Prompt, ca. ${gesamt} Tokens bei jedem Agent-Lauf. Wähle Fakten aus, die nicht mehr gebraucht werden, und archiviere sie.` }),
+      ...abschnittsListe(fakten, "fakten", false),
+    );
+    for (const d of faktenBox.querySelectorAll("details")) {
+      if (offen.has(d.dataset.name) || [...gewaehlt.values()].some((e) => e.abschnitt === d.dataset.name)) d.open = true;
+    }
+    const archivListe = archivStand ? faktenZeilen(archivStand.text) : [];
+    const archivOffen = archivBox.open;
+    archivBox.replaceChildren(
+      element("summary", { text: `Archiv · ${archivListe.length} ${archivListe.length === 1 ? "Eintrag" : "Einträge"} (kosten keine Tokens)` }),
+      ...(archivListe.length
+        ? abschnittsListe(archivListe, "archiv", true)
+        : [element("p", { klasse: "leise", text: "Noch nichts archiviert." })]),
+    );
+    archivBox.open = archivOffen;
+    auswahlLeiste();
+  }
+
+  async function umlagern() {
+    const archivieren = waehlArt === "fakten";
+    const auswahl = [...gewaehlt.values()].map((e) => ({ abschnitt: e.abschnitt, zeile: e.zeile }));
+    if (!auswahl.length) return;
+    const ok = await bestaetigen(
+      archivieren ? "Fakten archivieren?" : "Fakten zurückholen?",
+      [
+        archivieren
+          ? `${auswahl.length} ${auswahl.length === 1 ? "Fakt wird" : "Fakten werden"} ins Archiv verschoben. Der Agent kennt ${auswahl.length === 1 ? "ihn" : "sie"} ab dem nächsten Lauf nicht mehr und es fallen dafür keine Tokens mehr an.`
+          : `${auswahl.length} ${auswahl.length === 1 ? "Eintrag wird" : "Einträge werden"} wieder in den Prompt aufgenommen und kosten ab dem nächsten Lauf Tokens.`,
+        "Das lässt sich jederzeit rückgängig machen.",
+      ],
+      archivieren ? "Archivieren" : "Zurückholen",
+    );
+    if (!ok) return;
+    for (const b of leiste.querySelectorAll("button")) b.disabled = true;
+    status.textContent = "Wird gespeichert …";
+    try {
+      // Frisch lesen, damit zwischenzeitliche Änderungen (z. B. durch den Agent) nicht überschrieben werden.
+      const [f, a] = await Promise.all([dateiLesen(api, FAKTEN), dateiLesen(api, ARCHIV)]);
+      if (!f) throw new Error("Die Fakten-Datei gibt es in main nicht.");
+      const r = archivieren
+        ? faktenArchivieren(f.text, a ? a.text : "", auswahl)
+        : faktenZurueckholen(f.text, a ? a.text : "", auswahl);
+      // Reihenfolge: erst dort schreiben, wo der Eintrag hinkommt. Schlägt der zweite Schritt fehl, gibt es
+      // einen Eintrag doppelt, aber keinen verlorenen.
+      if (archivieren) {
+        await dateiSchreiben(api, ARCHIV, r.archiv, a ? a.sha : undefined, "memory: Fakten archiviert (Steuerseite)");
+        await dateiSchreiben(api, FAKTEN, r.fakten, f.sha, "memory: Fakten archiviert (Steuerseite)");
+      } else {
+        await dateiSchreiben(api, FAKTEN, r.fakten, f.sha, "memory: Fakten zurückgeholt (Steuerseite)");
+        await dateiSchreiben(api, ARCHIV, r.archiv, a.sha, "memory: Fakten zurückgeholt (Steuerseite)");
+      }
+      gewaehlt.clear();
+      await laden();
+      status.textContent = archivieren ? `${r.anzahl} archiviert.` : `${r.anzahl} zurückgeholt.`;
+    } catch (fehler) {
+      status.textContent = fehler instanceof ApiFehler && (fehler.status === 409 || fehler.status === 422)
+        ? "Nicht gespeichert: Die Datei wurde inzwischen geändert. Bitte neu laden und erneut auswählen."
+        : fehler.message;
+      for (const b of leiste.querySelectorAll("button")) b.disabled = false;
+    }
+  }
+
+  ansicht.append(faktenBox, archivBox, leiste);
+
   async function laden() {
     status.textContent = "Wird geladen …";
     try {
-      const [fakten, hist, aufgaben] = await Promise.all([
-        dateiLesen(api, FAKTEN), dateiLesen(api, HISTORIE), dateiLesen(api, AUFGABEN),
+      const [fakten, hist, aufgaben, archiv] = await Promise.all([
+        dateiLesen(api, FAKTEN), dateiLesen(api, HISTORIE), dateiLesen(api, AUFGABEN), dateiLesen(api, ARCHIV),
       ]);
+      archivStand = archiv;
+      gewaehlt.clear();
       stand = fakten || { text: "", sha: undefined };
       eintraege = [
         ...gedaechtnisEintraege("Fakten", fakten ? fakten.text : ""),
@@ -149,7 +295,7 @@ export function starten(api, bereich) {
         ...gedaechtnisEintraege("Offene Themen", aufgaben ? aufgaben.text : ""),
       ];
       suchen();
-      ansicht.replaceChildren(darstellung(stand.text));
+      anzeigenListen();
       historie.replaceChildren(historie.firstChild, darstellung(hist ? hist.text : ""));
       status.textContent = fakten ? "" : "Die Datei gibt es in main noch nicht.";
     } catch (fehler) {

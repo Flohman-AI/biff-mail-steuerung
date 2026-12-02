@@ -378,3 +378,97 @@ export function hervorheben(text, treffer) {
   if (pos < text.length) stuecke.push({ text: text.slice(pos), treffer: false });
   return stuecke;
 }
+
+// --- Fakten archivieren (Archiv = memory/archiv.md, wird nie in den Prompt geladen) ------------
+
+const ARCHIV_MARKE = /\s*\{archiviert:\s*(\d{4}-\d{2}-\d{2})\}\s*$/;
+export const ARCHIV_KOPF = "# Archiv\n\nArchivierte Fakten. Der Agent liest diese Datei nicht; sie kostet keine Tokens. Zurückholen geht auf der Steuerseite (Gedächtnis).";
+
+// Ungefähre Tokenzahl (deutscher Text: grob ein Token je 3,5 Zeichen).
+export function tokenSchaetzung(text) {
+  return Math.ceil(String(text || "").length / 3.5);
+}
+
+// Aufzählungszeilen unter „## Abschnitt“ → [{ abschnitt, zeile, text, datum, kategorie }].
+// `zeile` ist die Originalzeile ohne Marke und dient zum Wiederfinden.
+export function faktenZeilen(text) {
+  const liste = [];
+  let abschnitt = "";
+  for (const roh of String(text || "").replace(/\r\n/g, "\n").split("\n")) {
+    const zeile = roh.trimEnd();
+    let m;
+    if ((m = /^##\s+(.*)$/.exec(zeile))) { abschnitt = m[1].trim(); continue; }
+    if (!abschnitt || !/^\s*[-*]\s+\S/.test(zeile)) continue;
+    const marke = ARCHIV_MARKE.exec(zeile);
+    const ohneMarke = marke ? zeile.replace(ARCHIV_MARKE, "") : zeile;
+    let inhalt = ohneMarke.replace(/^\s*[-*]\s+/, "");
+    let datum = "";
+    let kategorie = "";
+    const auto = /^(\d{4}-\d{2}-\d{2})\s+\[([^\]]+)\]\s+(.*)$/.exec(inhalt);
+    if (auto) { datum = auto[1]; kategorie = auto[2]; inhalt = auto[3]; }
+    liste.push({ abschnitt, zeile: ohneMarke, text: inhalt.replace(/\*\*/g, ""), datum, kategorie, archiviertAm: marke ? marke[1] : "" });
+  }
+  return liste;
+}
+
+function zeilenListe(text) {
+  return String(text || "").replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
+}
+
+// Entfernt je Auswahl { abschnitt, zeile } die erste passende Zeile im Abschnitt.
+// Gibt { text, entfernt } zurück oder wirft Error, wenn eine Zeile nicht mehr zu finden ist.
+function zeilenEntfernen(text, auswahl, istArchiv) {
+  const zeilen = zeilenListe(text);
+  const entfernt = [];
+  for (const a of auswahl) {
+    let abschnitt = "";
+    let index = -1;
+    for (let i = 0; i < zeilen.length && index < 0; i++) {
+      let m;
+      if ((m = /^##\s+(.*)$/.exec(zeilen[i]))) { abschnitt = m[1].trim(); continue; }
+      const z = istArchiv ? zeilen[i].replace(ARCHIV_MARKE, "") : zeilen[i];
+      if (abschnitt === a.abschnitt && z.trimEnd() === a.zeile) index = i;
+    }
+    if (index < 0) throw new Error("Ein Eintrag wurde inzwischen geändert oder entfernt. Bitte neu laden.");
+    entfernt.push({ abschnitt: a.abschnitt, zeile: a.zeile });
+    zeilen.splice(index, 1);
+  }
+  return { text: zeilen.join("\n") + "\n", entfernt };
+}
+
+// Hängt Zeilen unter „## Abschnitt“ an (Abschnitt wird bei Bedarf am Ende angelegt).
+function zeilenAnhaengen(text, eintraege) {
+  const zeilen = text ? zeilenListe(text) : [];
+  for (const e of eintraege) {
+    let start = -1;
+    for (let i = 0; i < zeilen.length; i++) {
+      const m = /^##\s+(.*)$/.exec(zeilen[i]);
+      if (m && m[1].trim() === e.abschnitt) { start = i; break; }
+    }
+    if (start < 0) {
+      if (zeilen.length && zeilen[zeilen.length - 1].trim()) zeilen.push("");
+      zeilen.push(`## ${e.abschnitt}`, e.zeile);
+      continue;
+    }
+    let ende = start + 1;
+    while (ende < zeilen.length && !/^#{1,2}\s/.test(zeilen[ende])) ende++;
+    while (ende > start + 1 && !zeilen[ende - 1].trim()) ende--; // hinter die letzte Zeile des Abschnitts
+    zeilen.splice(ende, 0, e.zeile);
+  }
+  return zeilen.join("\n") + "\n";
+}
+
+// Verschiebt ausgewählte Fakten ins Archiv. Gibt { fakten, archiv, anzahl } zurück.
+export function faktenArchivieren(faktenText, archivText, auswahl, heute = datumIso()) {
+  const { text, entfernt } = zeilenEntfernen(faktenText, auswahl, false);
+  const basis = String(archivText || "").trim() ? archivText : ARCHIV_KOPF + "\n";
+  const archiv = zeilenAnhaengen(basis, entfernt.map((e) => ({ abschnitt: e.abschnitt, zeile: `${e.zeile} {archiviert: ${heute}}` })));
+  return { fakten: text, archiv, anzahl: entfernt.length };
+}
+
+// Holt ausgewählte Archiv-Einträge in ihren ursprünglichen Abschnitt zurück.
+export function faktenZurueckholen(faktenText, archivText, auswahl) {
+  const { text, entfernt } = zeilenEntfernen(archivText, auswahl, true);
+  const fakten = zeilenAnhaengen(faktenText, entfernt);
+  return { fakten, archiv: text, anzahl: entfernt.length };
+}
