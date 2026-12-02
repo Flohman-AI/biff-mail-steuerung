@@ -164,7 +164,7 @@ export function starten(api, bereich) {
   }
 
   function eintragZeile(e, art) {
-    const feld = element("input", { attribute: { type: "checkbox" } });
+    const feld = element("input", { klasse: "kasten", attribute: { type: "checkbox" } });
     feld.checked = gewaehlt.has(schluessel(e));
     feld.addEventListener("change", () => {
       if (waehlArt !== art) { gewaehlt.clear(); waehlArt = art; }

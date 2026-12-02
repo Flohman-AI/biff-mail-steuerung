@@ -25,6 +25,13 @@ async function mailAufraeumen() {
   } catch { /* best effort: der Cache wird beim nächsten Lauf ohnehin ersetzt */ }
 }
 
+// Moderne Checkbox (gleiche Optik wie im Gedächtnis); als Knopf mit role="checkbox" für Aktionen.
+function haken(gesetzt, beschriftung, beiKlick) {
+  const b = element("button", { klasse: "kasten haken-knopf", attribute: { type: "button", role: "checkbox", "aria-checked": String(gesetzt), "aria-label": beschriftung, title: beschriftung } });
+  b.addEventListener("click", beiKlick);
+  return b;
+}
+
 export function starten(api, bereich) {
   bereich.replaceChildren();
   offeneApi = api;
@@ -226,12 +233,12 @@ export function starten(api, bereich) {
     });
     return element("li", { klasse: `eintrag aufgabe${art ? ` rand-${art}` : ""}` }, [
       element("div", { klasse: "aufgabe-kopf" }, [
-        knopf("☐", () => aendern((d) => {
+        haken(false, "Als erledigt markieren", () => aendern((d) => {
           const i = d.offen.findIndex((x) => gleich(x, e));
           if (i < 0) return false;
           const [eintrag] = d.offen.splice(i, 1);
           d.erledigt.unshift({ ...eintrag, frist: "", erledigt: datumIso() });
-        }, "Als erledigt markiert."), "knopf haken-knopf"),
+        }, "Als erledigt markiert.")),
         details,
       ]),
     ]);
@@ -270,16 +277,20 @@ export function starten(api, bereich) {
     listeBox.replaceChildren(...(offen.length ? offen.map(themaZeile) : [element("li", { text: "Nichts offen.", klasse: "leise" })]));
 
     erledigtZaehler.textContent = `Erledigt (${daten.erledigt.length})`;
-    erledigtBox.replaceChildren(...daten.erledigt.map((e) => element("li", { klasse: "eintrag" }, [
-      element("div", { text: e.text, klasse: "erledigt-text" }),
-      kommentarListe(e, false),
-      element("div", { klasse: "leise", text: e.erledigt ? `Erledigt am ${fristDeutsch(e.erledigt)}` : "Erledigt" }),
-      knopf("Wieder öffnen", () => aendern((d) => {
-        const i = d.erledigt.findIndex((x) => x.text === e.text && x.erledigt === e.erledigt);
-        if (i < 0) return false;
-        const [eintrag] = d.erledigt.splice(i, 1);
-        d.offen.push({ ...eintrag, frist: "", erledigt: "" });
-      }, "Wieder geöffnet."), "knopf knopf-leise"),
+    erledigtBox.replaceChildren(...daten.erledigt.map((e) => element("li", { klasse: "eintrag aufgabe" }, [
+      element("div", { klasse: "aufgabe-kopf" }, [
+        haken(true, "Wieder öffnen", () => aendern((d) => {
+          const i = d.erledigt.findIndex((x) => x.text === e.text && x.erledigt === e.erledigt);
+          if (i < 0) return false;
+          const [eintrag] = d.erledigt.splice(i, 1);
+          d.offen.push({ ...eintrag, frist: "", erledigt: "" });
+        }, "Wieder geöffnet.")),
+        element("div", { klasse: "erledigt-inhalt" }, [
+          element("div", { text: e.text, klasse: "erledigt-text" }),
+          kommentarListe(e, false),
+          element("div", { klasse: "leise", text: e.erledigt ? `Erledigt am ${fristDeutsch(e.erledigt)}` : "Erledigt" }),
+        ]),
+      ]),
     ])));
   }
 

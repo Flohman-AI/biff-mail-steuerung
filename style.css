@@ -299,7 +299,6 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: v
 .eintrag.rand-faellig { border-left-color: var(--fehler); }
 .eintrag.rand-heute, .eintrag.rand-bald { border-left-color: var(--bernstein); }
 .aufgabe-kopf { display: flex; align-items: flex-start; gap: 0.7rem; }
-.haken-knopf { width: 48px; min-height: 48px; margin-top: 0; padding: 0; font-size: 1.4rem; flex: none; }
 .aufgabe-details { flex: 1; min-width: 0; margin-top: 0; }
 .aufgabe-summary {
   display: block;
@@ -494,7 +493,6 @@ mark { background: var(--bernstein); color: #14202b; border-radius: 3px; padding
   cursor: pointer;
   line-height: 1.4;
 }
-.fakt input[type="checkbox"] { flex: none; width: 1.3rem; height: 1.3rem; margin-top: 0.1rem; }
 .fakt-gewaehlt { background: color-mix(in srgb, var(--akzent) 10%, transparent); }
 .fakt-meta { display: block; font-size: 0.8rem; opacity: 0.7; }
 .auswahl-leiste {
@@ -514,3 +512,45 @@ mark { background: var(--bernstein); color: #14202b; border-radius: 3px; padding
 .auswahl-leiste span { flex: 1 1 100%; font-weight: 600; }
 .auswahl-leiste .knopf { flex: 1 1 8rem; margin: 0; width: auto; }
 .abschnitt-name { flex: 1 1 auto; }
+
+/* Einheitliche, moderne Checkbox (Gedächtnis: input, Offene Themen: Knopf mit role="checkbox") */
+:root { --haken-rand: #8795a8; }
+.kasten {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--haken-rand);
+  border-radius: 8px;
+  background: var(--flaeche);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+.kasten::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.8rem;
+  margin-top: -0.12rem;
+  border: solid var(--akzent-text);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 140ms ease;
+}
+.kasten:hover { border-color: var(--akzent); }
+.kasten:checked, .kasten[aria-checked="true"] { background: var(--akzent); border-color: var(--akzent); }
+.kasten:checked::after, .kasten[aria-checked="true"]::after { transform: rotate(45deg) scale(1); }
+button.kasten[aria-checked="false"]:hover::after { transform: rotate(45deg) scale(1); border-color: var(--akzent); }
+.kasten:focus-visible { outline: 3px solid color-mix(in srgb, var(--akzent) 45%, transparent); outline-offset: 2px; }
+/* Trefferfläche mindestens 44 px, ohne die Box zu vergrößern */
+button.haken-knopf { margin: 0.55rem 0.55rem 0.55rem 0; position: relative; }
+button.haken-knopf::before { content: ""; position: absolute; inset: -0.6rem; }
+.fakt input.kasten { margin-top: 0.1rem; }
+.erledigt-inhalt { flex: 1; min-width: 0; }
+
+button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height: 1.6rem; max-width: 1.6rem; }
