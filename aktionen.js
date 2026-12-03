@@ -149,6 +149,12 @@ export const SYMBOLE = Object.freeze({
   haken: "m5 12.5 4.5 4.5L19 7.5",
   zurueck: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   neuLaden: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+  mail: "M4 6h16v12H4zM4.5 7l7.5 6 7.5-6",
+  flamme: "M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
+  kommentar: "M5 5h14v10h-8.5L6 19v-4H5z",
+  stift: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  papierkorb: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6",
+  schliessen: "M6 6l12 12M18 6 6 18",
 });
 
 // Knopf mit Icon vor dem Text; Klassen wie bei `knopf`.

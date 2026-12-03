@@ -5,7 +5,7 @@ import { ApiFehler } from "./api.js?v=__VERSION__";
 import { beefKnopf } from "./beef.js?v=__VERSION__";
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
 import {
-  aufLaufWarten, cacheJsonLesen, dateiLesen, dateiSchreiben, element, knopf, neuLadenKnopf, workflowPruefen, workflowStarten,
+  aufLaufWarten, cacheJsonLesen, dateiLesen, dateiSchreiben, element, knopf, knopfMitIcon, neuLadenKnopf, SYMBOLE, workflowPruefen, workflowStarten,
 } from "./aktionen.js?v=__VERSION__";
 import {
   aufgabenParsen, aufgabenSortieren, aufgabenText, mailAnzeige, kommentarBereinigen, KOMMENTAR_MAX, datumIso, fristDeutsch, fristEinlesen, fristStatus,
@@ -142,7 +142,7 @@ export function starten(api, bereich) {
     }
   }
 
-  const mailKnopf = (e) => (e.mailId ? knopf("Mail anzeigen", () => mailZeigen(e), "knopf knopf-leise") : null);
+  const mailKnopf = (e) => (e.mailId ? knopfMitIcon("Mail anzeigen", SYMBOLE.mail, () => mailZeigen(e), "knopf knopf-aktion") : null);
   const beefHinweis = element("p", { klasse: "leise", attribute: { hidden: "" } });
   const beefMailKnopf = (e) => (e.mailId ? beefKnopf(api, e.mailId, status, beefHinweis, sperren) : null);
 
@@ -155,13 +155,13 @@ export function starten(api, bereich) {
     return element("ul", { klasse: "kommentare" }, kommentare.map((k) => element("li", { klasse: "kommentar" }, [
       element("div", { klasse: "leise", text: fristDeutsch(k.datum) }),
       element("div", { text: k.text, klasse: "kommentar-text" }),
-      bearbeitbar ? knopf("Entfernen", () => aendern((d) => {
+      bearbeitbar ? knopfMitIcon("Entfernen", SYMBOLE.schliessen, () => aendern((d) => {
         const i = d.offen.findIndex((x) => gleich(x, e));
         if (i < 0) return false;
         const j = (d.offen[i].kommentare || []).findIndex((x) => x.datum === k.datum && x.text === k.text);
         if (j < 0) return false;
         d.offen[i].kommentare.splice(j, 1);
-      }, "Kommentar gelöscht."), "knopf knopf-leise") : null,
+      }, "Kommentar gelöscht."), "knopf knopf-aktion knopf-gefahr") : null,
     ])));
   }
 
@@ -185,7 +185,7 @@ export function starten(api, bereich) {
         knopf("Abbrechen", () => { feld.value = ""; form.hidden = true; }, "knopf knopf-leise"),
       ]),
     ]);
-    const auf = knopf("Kommentar", () => { form.hidden = !form.hidden; if (!form.hidden) feld.focus(); }, "knopf knopf-leise");
+    const auf = knopfMitIcon("Kommentar", SYMBOLE.kommentar, () => { form.hidden = !form.hidden; if (!form.hidden) feld.focus(); }, "knopf knopf-aktion");
     return { auf, form };
   }
 
@@ -215,19 +215,19 @@ export function starten(api, bereich) {
         marken.length ? element("span", { klasse: "marken" }, marken) : null,
       ]),
       kommentarListe(e, true),
-      element("div", { klasse: "zeile" }, [
+      element("div", { klasse: "zeile aktionen" }, [
         mailKnopf(e),
         beefMailKnopf(e),
         k.auf,
-        knopf("Ändern", () => bearbeiten(e), "knopf knopf-leise"),
-        knopf("Löschen", () => {
+        knopfMitIcon("Ändern", SYMBOLE.stift, () => bearbeiten(e), "knopf knopf-aktion"),
+        knopfMitIcon("Löschen", SYMBOLE.papierkorb, () => {
           if (!confirm(`„${e.text}“ löschen?`)) return;
           aendern((d) => {
             const i = d.offen.findIndex((x) => gleich(x, e));
             if (i < 0) return false;
             d.offen.splice(i, 1);
           }, "Gelöscht.");
-        }, "knopf knopf-leise"),
+        }, "knopf knopf-aktion knopf-gefahr"),
       ]),
       k.form,
     ]);

@@ -684,3 +684,30 @@ button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height
 .beleg-betreff { margin-top: 0.2rem; overflow-wrap: anywhere; }
 .beleg-auszug { margin-top: 0.2rem; overflow-wrap: anywhere; }
 .beleg-eigen, .beleg-andere { cursor: default; }
+
+/* Aktions-Knöpfe an Themen: Pillen mit Icon, weich getönt */
+.zeile.aktionen { justify-content: flex-start; gap: 0.5rem; margin-top: 0.6rem; }
+.knopf.knopf-aktion {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.45rem 1rem 0.45rem 0.85rem;
+  gap: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--akzent) 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--akzent) 13%, transparent);
+  color: var(--akzent);
+  font-size: 0.95rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.knopf.knopf-aktion:hover:not(:disabled) { background: color-mix(in srgb, var(--akzent) 22%, transparent); filter: none; }
+.knopf.knopf-aktion svg { width: 18px; height: 18px; }
+.knopf.knopf-gefahr {
+  color: var(--fehler);
+  border-color: color-mix(in srgb, var(--fehler) 30%, transparent);
+  background: color-mix(in srgb, var(--fehler) 11%, transparent);
+}
+.knopf.knopf-gefahr:hover:not(:disabled) { background: color-mix(in srgb, var(--fehler) 20%, transparent); }
+.kommentar .knopf.knopf-aktion { min-height: 38px; margin-top: 0.4rem; padding: 0.25rem 0.8rem 0.25rem 0.7rem; font-size: 0.9rem; }
+.knopf.knopf-aktion:not(:disabled) { box-shadow: none; }
