@@ -1,7 +1,7 @@
 // Beef-Modus (Dampf ablassen): Fantasie-Antwort zu einer Mail. Sie wird nie gesendet, nie abgelegt und nie
 // ins Gedächtnis übernommen. Der Text liegt nur kurz im Daten-Branch, wird hier angezeigt und danach gelöscht.
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
-import { aufLaufWarten, cacheJsonLesen, element, knopf, workflowPruefen, workflowStarten } from "./aktionen.js?v=__VERSION__";
+import { aufLaufWarten, cacheJsonLesen, element, knopf, knopfMitIcon, SYMBOLE, workflowPruefen, workflowStarten } from "./aktionen.js?v=__VERSION__";
 import { beefAnzeige } from "./hilfen.js?v=__VERSION__";
 
 const MAX_STICHWORTE = 600;
@@ -84,5 +84,5 @@ export function beefKnopf(api, mailId, status, hinweis, sperren) {
       sperren(false);
     }
   }
-  return knopf("Beef-Modus", starten, "knopf knopf-leise");
+  return knopfMitIcon("Beef-Modus", SYMBOLE.flamme, starten, "knopf knopf-aktion");
 }
