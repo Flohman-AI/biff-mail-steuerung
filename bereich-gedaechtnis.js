@@ -1,7 +1,7 @@
 // Bereich „Gedächtnis“: memory/fakten_und_vereinbarungen.md ansehen und bearbeiten (#29).
 // Gespeichert wird als Commit direkt auf main (Ausnahme für memory/, CLAUDE.md Abschnitt 7).
 import { ApiFehler } from "./api.js?v=__VERSION__";
-import { bestaetigen, dateiLesen, dateiSchreiben, element, knopf } from "./aktionen.js?v=__VERSION__";
+import { bestaetigen, dateiLesen, dateiSchreiben, element, knopf, neuLadenKnopf } from "./aktionen.js?v=__VERSION__";
 import {
   faktenArchivieren, faktenZeilen, faktenZurueckholen, gedaechtnisEintraege, gedaechtnisSuche, hervorheben,
   markdownBloecke, fristDeutsch, tokenSchaetzung, zeilenDiff,
@@ -331,7 +331,7 @@ export function starten(api, bereich) {
   bereich.append(
     element("div", { klasse: "zeile" }, [
       element("h2", { text: "Gedächtnis" }),
-      knopf("Neu laden", () => { modus(false); laden(); }, "knopf knopf-leise"),
+      neuLadenKnopf(() => { modus(false); return laden(); }),
     ]),
     element("p", { klasse: "leise", text: "Fakten und Vereinbarungen, die der Agent bei jeder Antwort berücksichtigt." }),
     status,

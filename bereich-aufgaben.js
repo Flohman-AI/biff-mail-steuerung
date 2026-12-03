@@ -4,7 +4,7 @@
 import { ApiFehler } from "./api.js?v=__VERSION__";
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
 import {
-  aufLaufWarten, cacheJsonLesen, dateiLesen, dateiSchreiben, element, knopf, workflowPruefen, workflowStarten,
+  aufLaufWarten, cacheJsonLesen, dateiLesen, dateiSchreiben, element, knopf, neuLadenKnopf, workflowPruefen, workflowStarten,
 } from "./aktionen.js?v=__VERSION__";
 import {
   aufgabenParsen, aufgabenSortieren, aufgabenText, mailAnzeige, kommentarBereinigen, KOMMENTAR_MAX, datumIso, fristDeutsch, fristEinlesen, fristStatus,
@@ -323,7 +323,7 @@ export function starten(api, bereich) {
   bereich.append(
     element("div", { klasse: "zeile" }, [
       element("h2", { text: "Offene Themen" }),
-      knopf("Neu laden", () => laden(), "knopf knopf-leise"),
+      neuLadenKnopf(() => laden()),
     ]),
     element("p", { klasse: "leise", text: "Tippe auf ein Thema für Kommentare und weitere Aktionen. Änderungen werden sofort gespeichert." }),
     status,

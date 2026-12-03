@@ -2,7 +2,7 @@
 import { ApiFehler } from "./api.js?v=__VERSION__";
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
 import {
-  aufLaufWarten, cacheJsonLesen, element, knopf, kostenHinweis, letzteLaeufe, tokenWarnung, workflowPruefen, workflowStarten,
+  aufLaufWarten, cacheJsonLesen, SYMBOLE, element, knopf, knopfMitIcon, kostenHinweis, neuLadenKnopf, letzteLaeufe, tokenWarnung, workflowPruefen, workflowStarten,
 } from "./aktionen.js?v=__VERSION__";
 import { ergebnisText, laeufeNachId, laufArtText, laufStatusText, zeitDeutsch } from "./hilfen.js?v=__VERSION__";
 
@@ -88,8 +88,8 @@ export function starten(api, bereich) {
     }
   }
 
-  const jetzt = knopf("Agent jetzt ausführen", () => ausfuehren(false));
-  const test = knopf("Testlauf ohne Absenderfilter", () => ausfuehren(true), "knopf knopf-zweitrangig");
+  const jetzt = knopfMitIcon("Agent jetzt ausführen", SYMBOLE.start, () => ausfuehren(false));
+  const test = knopfMitIcon("Testlauf ohne Absenderfilter", SYMBOLE.testlauf, () => ausfuehren(true), "knopf knopf-zweitrangig");
   startKnoepfe.push(jetzt, test);
 
   bereich.append(
@@ -102,7 +102,7 @@ export function starten(api, bereich) {
     status,
     element("div", { klasse: "zeile" }, [
       element("h3", { text: "Letzte Läufe" }),
-      knopf("Aktualisieren", () => laden(), "knopf knopf-leise"),
+      neuLadenKnopf(() => laden(), "Aktualisieren"),
     ]),
     liste,
   );

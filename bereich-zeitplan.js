@@ -3,7 +3,7 @@
 // der Token die Berechtigung „Workflows: Read and write“.
 import { ApiFehler } from "./api.js?v=__VERSION__";
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
-import { bestaetigen, dateiLesen, dateiSchreiben, element, knopf, letzteLaeufe, tokenWarnung } from "./aktionen.js?v=__VERSION__";
+import { SYMBOLE, bestaetigen, dateiLesen, dateiSchreiben, element, knopf, knopfMitIcon, letzteLaeufe, tokenWarnung } from "./aktionen.js?v=__VERSION__";
 import {
   TAKTE, cronAusYaml, cronBauen, cronInYaml, cronParsen, laeufeProMonat, laufStatusText, naechsterGeplanterLauf,
   stundenAusFenster, stundenFenster, stundenZuLokal, stundenZuUtc, zeitDeutsch,
@@ -140,9 +140,9 @@ export function starten(api, bereich) {
     bis.addEventListener("change", () => { bearbeitet.bis = Number(bis.value); zeigenPlan(); });
     const utc = nachUtc(p);
     const monat = !fehler ? laeufeProMonat(utc) : 0;
-    const speichern = knopf("Zeitplan speichern", () => speichern_(), "knopf");
+    const speichern = knopfMitIcon("Zeitplan speichern", SYMBOLE.haken, () => speichern_(), "knopf");
     speichern.disabled = !!fehler || !geaendert || belegt;
-    const zurueck = knopf("Zurücksetzen", () => { bearbeitet = { ...gespeichert, tage: [...gespeichert.tage] }; zeigenPlan(); }, "knopf knopf-leise");
+    const zurueck = knopfMitIcon("Zurücksetzen", SYMBOLE.zurueck, () => { bearbeitet = { ...gespeichert, tage: [...gespeichert.tage] }; zeigenPlan(); }, "knopf knopf-leise");
     zurueck.hidden = !geaendert || fremderCron;
     planBox.replaceChildren(...[
       element("h3", { text: "Wann soll er laufen?" }),
