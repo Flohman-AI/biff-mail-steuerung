@@ -155,6 +155,7 @@ export const SYMBOLE = Object.freeze({
   stift: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   papierkorb: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6",
   schliessen: "M6 6l12 12M18 6 6 18",
+  plus: "M12 5v14M5 12h14",
 });
 
 // Knopf mit Icon vor dem Text; Klassen wie bei `knopf`.

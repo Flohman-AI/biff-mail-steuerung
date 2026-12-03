@@ -1,7 +1,7 @@
 // Kostenanzeige im Reiter „Agent“: Restguthaben, Kosten im Monat und Verbrauch je Lauftyp.
 // Liest kosten.json aus dem Daten-Branch (nur Zahlen). Eine Schätzung; maßgeblich ist die Abrechnung bei Anthropic.
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
-import { aufLaufWarten, cacheJsonLesen, element, knopf, neuLadenKnopf, workflowPruefen, workflowStarten } from "./aktionen.js?v=__VERSION__";
+import { aufLaufWarten, cacheJsonLesen, element, knopf, knopfMitIcon, neuLadenKnopf, SYMBOLE, workflowPruefen, workflowStarten } from "./aktionen.js?v=__VERSION__";
 import { dollarText, guthabenEinlesen, kostenRechnen } from "./hilfen.js?v=__VERSION__";
 
 function heuteIso() {
@@ -119,7 +119,7 @@ export function kostenKarte(api) {
       neuLadenKnopf(() => laden(), "Aktualisieren"),
     ]),
     inhalt,
-    knopf("Guthaben eintragen", guthabenSetzen, "knopf knopf-zweitrangig"),
+    element("div", { klasse: "zeile aktionen" }, [knopfMitIcon("Guthaben eintragen", SYMBOLE.plus, guthabenSetzen, "knopf knopf-aktion")]),
     hinweis,
     status,
   ]);
