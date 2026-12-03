@@ -327,6 +327,13 @@ export function mailAnzeige(daten, mailId) {
   return { art: "mail", kopf: teile.join(" · "), betreff: String(daten.betreff || ""), text: String(daten.text || "") };
 }
 
+// beef.json → { art: "text", text } | { art: "nicht-gefunden" } | { art: "fehlt" }. Nur für die gewünschte Mail.
+export function beefAnzeige(daten, mailId) {
+  if (!daten || typeof daten !== "object" || daten.id !== mailId) return { art: "fehlt" };
+  if (!daten.gefunden) return { art: "nicht-gefunden" };
+  return { art: "text", text: String(daten.text || "") };
+}
+
 export function aufgabenText(daten) {
   const teil = (titel, liste, erledigt) => [`## ${titel}`, ...liste.map((e) => aufgabenZeile(e, erledigt)), ""];
   return [

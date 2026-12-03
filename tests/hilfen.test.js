@@ -433,3 +433,12 @@ test("Lokale Stunden, Fenster, Monatsschätzung, nächster Lauf mit Wochentagen"
   const plan = { minutenTakt: 60, stunden: [8], tage: [1] }; // montags 8 Uhr UTC
   assert.equal(naechsterGeplanterLauf(new Date("2026-12-03T10:00:00Z"), plan).toISOString(), "2026-12-07T08:00:00.000Z");
 });
+
+import { beefAnzeige } from "../hilfen.js";
+
+test("Beef-Ergebnis nur für die gewünschte Mail", () => {
+  assert.deepEqual(beefAnzeige({ id: "<a@x>", gefunden: true, text: "T" }, "<a@x>"), { art: "text", text: "T" });
+  assert.equal(beefAnzeige({ id: "<b@x>", gefunden: true, text: "T" }, "<a@x>").art, "fehlt");
+  assert.equal(beefAnzeige({ id: "<a@x>", gefunden: false }, "<a@x>").art, "nicht-gefunden");
+  assert.equal(beefAnzeige(null, "<a@x>").art, "fehlt");
+});
