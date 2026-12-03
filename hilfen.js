@@ -614,3 +614,64 @@ export function belegAnzeige(daten, stichwort) {
   }));
   return treffer.length ? { art: "liste", treffer } : { art: "leer" };
 }
+
+// --- Kostenanzeige: kosten.json (Tokenverbrauch je Tag und Lauftyp) in Dollar umrechnen ----------
+// Preise in US-Dollar je Million Tokens (Claude Sonnet 5.5, Stand Dezember 2026). Nur eine Schätzung;
+// maßgeblich ist die Abrechnung bei Anthropic.
+export const PREISE = Object.freeze({ eingabe: 2, cache_schreiben: 2.5, cache_lesen: 0.1, ausgabe: 10 });
+export const PREIS_MODELL = "claude-sonnet-5-5";
+export const KOSTEN_WARNUNG = 0.8; // ab diesem Anteil des Startguthabens: Warnfarbe
+export const LAUF_ARTEN = Object.freeze({
+  agent: "Agent (neue Mails)", testlauf: "Testlauf", beef: "Beef-Modus", verknuepfen: "Themen verknüpfen",
+  entwuerfe: "Entwurf überarbeiten", historie: "Historie aufbauen",
+});
+
+export function kostenEinheit(zahlen) {
+  const n = (w) => (typeof w === "number" && Number.isFinite(w) && w > 0 ? w : 0);
+  return (n(zahlen && zahlen.eingabe) * PREISE.eingabe + n(zahlen && zahlen.cache_schreiben) * PREISE.cache_schreiben
+    + n(zahlen && zahlen.cache_lesen) * PREISE.cache_lesen + n(zahlen && zahlen.ausgabe) * PREISE.ausgabe) / 1e6;
+}
+
+// Ergebnis: { art: "fehlt" | "kein-start" | "ok", start, verbraucht, rest, anteil, warnung, monat, jeArt, aufrufe, modellHinweis }
+export function kostenRechnen(daten, jetzt = new Date()) {
+  if (!daten || typeof daten !== "object" || daten.schema !== 1) return { art: "fehlt" };
+  const tage = daten.tage && typeof daten.tage === "object" ? daten.tage : {};
+  const monat = `${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, "0")}`;
+  const proArt = new Map();
+  let verbraucht = 0, imMonat = 0, aufrufe = 0;
+  for (const [tag, arten] of Object.entries(tage)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tag) || !arten || typeof arten !== "object") continue;
+    for (const [art, zahlen] of Object.entries(arten)) {
+      const k = kostenEinheit(zahlen);
+      const a = zahlen && Number.isFinite(zahlen.aufrufe) ? zahlen.aufrufe : 0;
+      verbraucht += k; aufrufe += a;
+      if (tag.startsWith(monat)) imMonat += k;
+      const alt = proArt.get(art) || { art, name: LAUF_ARTEN[art] || art, kosten: 0, aufrufe: 0 };
+      alt.kosten += k; alt.aufrufe += a;
+      proArt.set(art, alt);
+    }
+  }
+  const jeArt = [...proArt.values()].sort((a, b) => b.kosten - a.kosten);
+  const s = daten.start;
+  const start = s && typeof s === "object" && Number.isFinite(s.guthaben) && /^\d{4}-\d{2}-\d{2}$/.test(String(s.datum)) ? { datum: s.datum, guthaben: s.guthaben } : null;
+  const modellHinweis = typeof daten.modell === "string" && daten.modell && daten.modell !== PREIS_MODELL ? daten.modell : "";
+  if (!start) return { art: "kein-start", verbraucht, monat: imMonat, jeArt, aufrufe, modellHinweis };
+  const rest = start.guthaben - verbraucht;
+  const anteil = start.guthaben > 0 ? Math.min(1, Math.max(0, verbraucht / start.guthaben)) : 1;
+  return { art: "ok", start, verbraucht, rest, anteil, warnung: anteil >= KOSTEN_WARNUNG, monat: imMonat, jeArt, aufrufe, modellHinweis };
+}
+
+// 1,2345 → „1,23 $“; sehr kleine Beträge genauer: „0,004 $“.
+export function dollarText(betrag) {
+  const b = Number.isFinite(betrag) ? betrag : 0;
+  const stellen = Math.abs(b) > 0 && Math.abs(b) < 0.01 ? 3 : 2;
+  return `${b.toFixed(stellen).replace(".", ",")} $`;
+}
+
+// Eingabe „5,22“ oder „5.22“ → Zahl oder null.
+export function guthabenEinlesen(text) {
+  const t = String(text || "").trim().replace(",", ".");
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return null;
+  const z = Number(t);
+  return z >= 0 && z <= 100000 ? z : null;
+}

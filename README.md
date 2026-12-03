@@ -48,6 +48,10 @@ beim Abmelden wieder entfernt. Der Token braucht dafür zusätzlich „Actions: 
 
 Im Reiter „Gedächtnis“ gibt es unter der Suche den Bereich „Belege im Postfach suchen“. Du gibst ein Stichwort ein, der Workflow „Beleg-Suche“ im Agent-Repo durchsucht lesend die Mail-Ordner und die Seite zeigt Datum und Uhrzeit, wer geschrieben hat, Betreff und einen kurzen Auszug. Kostet keine API-Tokens. Das Ergebnis liegt nur kurz im Daten-Branch und läuft nach 24 Stunden von selbst ab. Voraussetzung: der Agent-PR „Beleg-Suche“ ist gemergt und der Workflow aktiv.
 
+## Kosten
+
+Im Reiter „Agent“ zeigt die Karte „Kosten“ das geschätzte Restguthaben, die Kosten im laufenden Monat und den Verbrauch je Lauftyp. Grundlage ist `kosten.json` im Daten-Branch (nur Zahlen, vom Agenten nach jedem Lauf mit Claude-Aufruf geschrieben) und die Listenpreise von Sonnet 5.5 (`PREISE` in `hilfen.js`). Ab 80 % Verbrauch wird die Anzeige rot. „Guthaben eintragen“ startet den Workflow „Guthaben setzen“ (z. B. nach dem Aufladen); dabei beginnt die Zählung neu. Es ist eine Schätzung; maßgeblich ist die Abrechnung bei Anthropic.
+
 ## Sicherheit
 
 - Der Token hat **Schreibrechte**: nur auf eigenen Geräten verwenden.

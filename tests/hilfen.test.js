@@ -466,3 +466,48 @@ test("belegAnzeige: Liste, leer, fehlt", () => {
   assert.equal(belegAnzeige(null, "Februar").art, "fehlt");
   assert.equal(belegAnzeige({ ...daten, schema: 2 }, "Februar").art, "fehlt");
 });
+
+import { dollarText, guthabenEinlesen, kostenEinheit, kostenRechnen } from "../hilfen.js";
+
+test("kostenEinheit: Listenpreise je Million Tokens", () => {
+  assert.equal(kostenEinheit({ eingabe: 1_000_000, ausgabe: 1_000_000, cache_schreiben: 1_000_000, cache_lesen: 1_000_000 }), 2 + 10 + 2.5 + 0.1);
+  assert.equal(kostenEinheit(null), 0);
+  assert.equal(kostenEinheit({ eingabe: -5, ausgabe: "x" }), 0);
+});
+
+test("kostenRechnen: Rest, Monat, je Lauftyp, Warnung", () => {
+  const daten = {
+    schema: 1, modell: "claude-sonnet-5-5", start: { datum: "2026-12-03", guthaben: 5 },
+    tage: {
+      "2026-11-30": { agent: { aufrufe: 1, eingabe: 1_000_000, cache_schreiben: 0, cache_lesen: 0, ausgabe: 0 } },
+      "2026-12-03": { agent: { aufrufe: 2, eingabe: 0, cache_schreiben: 0, cache_lesen: 0, ausgabe: 100_000 }, beef: { aufrufe: 1, eingabe: 500_000, cache_schreiben: 0, cache_lesen: 0, ausgabe: 0 } },
+    },
+  };
+  const r = kostenRechnen(daten, new Date(2026, 11, 15));
+  assert.equal(r.art, "ok");
+  assert.ok(Math.abs(r.verbraucht - 4) < 1e-9);
+  assert.ok(Math.abs(r.monat - 2) < 1e-9);
+  assert.ok(Math.abs(r.rest - 1) < 1e-9);
+  assert.equal(r.warnung, true);
+  assert.deepEqual(r.jeArt.map((a) => [a.art, a.aufrufe]), [["agent", 3], ["beef", 1]]);
+  assert.equal(r.modellHinweis, "");
+  assert.equal(kostenRechnen({ ...daten, modell: "claude-opus-5-5" }).modellHinweis, "claude-opus-5-5");
+});
+
+test("kostenRechnen: ohne Start, ohne Daten, Müll", () => {
+  assert.equal(kostenRechnen(null).art, "fehlt");
+  assert.equal(kostenRechnen({ schema: 2 }).art, "fehlt");
+  const r = kostenRechnen({ schema: 1, start: null, tage: { kaputt: 5, "2026-12-03": null } });
+  assert.equal(r.art, "kein-start");
+  assert.equal(r.verbraucht, 0);
+  assert.equal(kostenRechnen({ schema: 1, start: { datum: "x", guthaben: 5 }, tage: {} }).art, "kein-start");
+});
+
+test("dollarText und guthabenEinlesen", () => {
+  assert.equal(dollarText(5.2234), "5,22 $");
+  assert.equal(dollarText(0.0042), "0,004 $");
+  assert.equal(dollarText(0), "0,00 $");
+  assert.equal(guthabenEinlesen(" 5,22 "), 5.22);
+  assert.equal(guthabenEinlesen("5.2"), 5.2);
+  for (const schlecht of ["", "abc", "-1", "5,223", "1e3"]) assert.equal(guthabenEinlesen(schlecht), null);
+});
