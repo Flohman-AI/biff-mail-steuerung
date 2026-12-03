@@ -129,17 +129,38 @@ export function knopf(text, beiKlick, klasse = "knopf") {
   return b;
 }
 
-// „Neu laden“: runder Pfeil-Knopf, der sich beim Laden dreht. `beiKlick` darf ein Promise liefern.
-export function neuLadenKnopf(beiKlick, beschriftung = "Neu laden") {
+// Kleines Strich-Icon (24er-Raster) als SVG.
+export function symbol(pfadDaten, groesse = 18) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "18");
-  svg.setAttribute("height", "18");
+  svg.setAttribute("width", String(groesse));
+  svg.setAttribute("height", String(groesse));
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
   const pfad = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  pfad.setAttribute("d", "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7");
+  pfad.setAttribute("d", pfadDaten);
   svg.append(pfad);
+  return svg;
+}
+
+export const SYMBOLE = Object.freeze({
+  start: "M7 4.5v15l12-7.5z",
+  testlauf: "M9 3h6M10 3v6l-5 9.2A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-2.8L14 9V3",
+  haken: "m5 12.5 4.5 4.5L19 7.5",
+  zurueck: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+  neuLaden: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+});
+
+// Knopf mit Icon vor dem Text; Klassen wie bei `knopf`.
+export function knopfMitIcon(text, symbolDaten, beiKlick, klasse = "knopf") {
+  const b = element("button", { klasse: `${klasse} knopf-icon${symbolDaten === SYMBOLE.start ? " icon-voll" : ""}`, attribute: { type: "button" } }, [symbol(symbolDaten), element("span", { text })]);
+  b.addEventListener("click", beiKlick);
+  return b;
+}
+
+// „Neu laden“: runder Pfeil-Knopf, der sich beim Laden dreht. `beiKlick` darf ein Promise liefern.
+export function neuLadenKnopf(beiKlick, beschriftung = "Neu laden") {
+  const svg = symbol(SYMBOLE.neuLaden);
   const b = element("button", { klasse: "neu-laden-knopf", attribute: { type: "button" } }, [svg, element("span", { text: beschriftung })]);
   b.addEventListener("click", async () => {
     if (b.classList.contains("dreht")) return;

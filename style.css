@@ -657,3 +657,13 @@ button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height
 .neu-laden-knopf.dreht svg { animation: neu-laden-drehen 0.6s linear infinite; }
 @keyframes neu-laden-drehen { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .neu-laden-knopf.dreht svg { animation: none; } .neu-laden-knopf.dreht { opacity: 0.7; } }
+
+/* Knöpfe mit Icon und etwas mehr Tiefe */
+.knopf-icon { display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.knopf-icon svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.knopf-icon.icon-voll svg { fill: currentColor; stroke-width: 1.2; }
+.knopf:not(.knopf-leise):not(.knopf-zweitrangig):not(:disabled) { box-shadow: 0 2px 8px color-mix(in srgb, var(--akzent) 35%, transparent); }
+.knopf:hover:not(:disabled) { filter: brightness(1.08); }
+.knopf:focus-visible { outline: 3px solid color-mix(in srgb, var(--akzent) 45%, transparent); outline-offset: 2px; }
+.knopf-zweitrangig:hover:not(:disabled) { background: var(--akzent-weich); filter: none; }
+.hinweis-box .neu-laden-knopf { margin-left: 0.4rem; vertical-align: middle; }
