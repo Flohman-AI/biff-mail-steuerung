@@ -1,6 +1,7 @@
 // Bereich „Agent“: jetzt ausführen, Testlauf ohne Filter, letzte Läufe mit Ergebnis (#27).
 import { ApiFehler } from "./api.js?v=__VERSION__";
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
+import { kostenKarte } from "./kosten.js?v=__VERSION__";
 import {
   aufLaufWarten, cacheJsonLesen, SYMBOLE, element, knopf, knopfMitIcon, kostenHinweis, neuLadenKnopf, letzteLaeufe, tokenWarnung, workflowPruefen, workflowStarten,
 } from "./aktionen.js?v=__VERSION__";
@@ -100,6 +101,7 @@ export function starten(api, bereich) {
     jetzt,
     test,
     status,
+    kostenKarte(api),
     element("div", { klasse: "zeile" }, [
       element("h3", { text: "Letzte Läufe" }),
       neuLadenKnopf(() => laden(), "Aktualisieren"),

@@ -10,6 +10,7 @@ export const WORKFLOWS = Object.freeze({
   mailAnzeigen: "mail-anzeigen.yml",
   beef: "beef.yml",
   belegSuche: "beleg-suche.yml",
+  guthabenSetzen: "guthaben-setzen.yml",
 });
 export const HAUPT_BRANCH = "main";
 export const CACHE_BRANCH = "steuerung-cache";

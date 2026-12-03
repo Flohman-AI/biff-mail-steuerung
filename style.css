@@ -711,3 +711,17 @@ button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height
 .knopf.knopf-gefahr:hover:not(:disabled) { background: color-mix(in srgb, var(--fehler) 20%, transparent); }
 .kommentar .knopf.knopf-aktion { min-height: 38px; margin-top: 0.4rem; padding: 0.25rem 0.8rem 0.25rem 0.7rem; font-size: 0.9rem; }
 .knopf.knopf-aktion:not(:disabled) { box-shadow: none; }
+
+/* Kostenanzeige */
+.kosten-karte { margin: 1rem 0; padding: 1rem; border: 1px solid var(--rand); border-radius: var(--radius); background: var(--karte); }
+.kosten-karte h3 { margin: 0; }
+.kosten-gross { font-size: 1.9rem; line-height: 1.2; margin-top: 0.4rem; }
+.kosten-gross strong { font-weight: 700; }
+.kosten-balken { height: 0.6rem; margin: 0.5rem 0; border-radius: 999px; background: var(--flaeche); overflow: hidden; border: 1px solid var(--rand); }
+.kosten-fuellung { display: block; height: 100%; background: var(--akzent); border-radius: 999px; }
+.kosten-fuellung.kosten-warnung { background: var(--fehler); }
+.kosten-warnung-text { color: var(--fehler); }
+.kosten-monat { margin: 0.6rem 0 0.2rem; font-weight: 600; }
+.kosten-liste { margin-top: 0.3rem; }
+.kosten-zeile { display: flex; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; padding: 0.4rem 0; }
+.kosten-fuss { font-size: 0.85rem; margin-top: 0.6rem; }
