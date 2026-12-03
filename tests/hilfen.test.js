@@ -529,3 +529,42 @@ test("Jede Aktion mit Token-Verbrauch fragt vorher im gleichen Pop-up nach", () 
     assert.ok(text.indexOf("tokenWarnung(") !== -1 && text.indexOf("tokenWarnung(") < text.indexOf(aufruf), `${datei}: tokenWarnung muss vor dem Start kommen`);
   }
 });
+
+import { kontaktBereinigen, kontakteFiltern, kontakteParsen, kontakteSortieren, kontakteText, mailLink, telefonLink } from "../hilfen.js";
+
+test("Kontakte: Text → Liste → Text bleibt stabil, mehrzeilige Punkte bleiben erhalten", () => {
+  const liste = [
+    { name: "Praxis Münz Weber", rolle: "Kinderarzt", telefon: "+49 6341 12345", email: "praxis@example.org", adresse: "Hauptstr. 1, 76829 Landau", notiz: "Herr Köller\nMo–Fr 8–12 Uhr" },
+    { name: "Frau Schrick", rolle: "", telefon: "", email: "", adresse: "", notiz: "" },
+  ];
+  const text = kontakteText(liste);
+  assert.ok(text.includes("## Praxis Münz Weber\n- Rolle: Kinderarzt\n- Telefon: +49 6341 12345"));
+  assert.ok(text.includes("- Weitere Punkte: Herr Köller\n  Mo–Fr 8–12 Uhr"));
+  assert.deepEqual(kontakteParsen(text), liste);
+  assert.equal(kontakteText(kontakteParsen(text)), text);
+  assert.equal(kontakteText([]).endsWith("keine Tokens.\n\n"), true);
+});
+
+test("Kontakte: Eingaben werden bereinigt, Einschleusen von Zeilen geht nicht", () => {
+  const k = kontaktBereinigen({ name: "## Eve\n## Zweiter", telefon: "1\n- E-Mail: x", notiz: " a \r\n\n b ", rolle: "r".repeat(500) });
+  assert.equal(k.name, "Eve ## Zweiter");
+  assert.equal(k.telefon, "1 - E-Mail: x");
+  assert.equal(k.notiz, "a\nb");
+  assert.equal(k.rolle.length, 120);
+  assert.equal(kontakteParsen(kontakteText([k])).length, 1);
+  assert.deepEqual(kontakteParsen("irgendwas\n## A\n- Unbekannt: x\n- Telefon: 123"), [{ name: "A", rolle: "", telefon: "123", email: "", adresse: "", notiz: "" }]);
+});
+
+test("Kontakte: sortieren, filtern, Links", () => {
+  const a = { name: "Zahnarzt", rolle: "", telefon: "", email: "", adresse: "Landau", notiz: "" };
+  const b = { name: "Ärztin", rolle: "", telefon: "", email: "", adresse: "", notiz: "Montag" };
+  assert.deepEqual(kontakteSortieren([a, b]).map((k) => k.name), ["Ärztin", "Zahnarzt"]);
+  assert.deepEqual(kontakteFiltern([a, b], "landau").map((k) => k.name), ["Zahnarzt"]);
+  assert.equal(kontakteFiltern([a, b], "  ").length, 2);
+  assert.equal(telefonLink("+49 (6341) 123-45"), "tel:+49634112345");
+  assert.equal(telefonLink("javascript:alert(1)"), "");
+  assert.equal(telefonLink("12"), "");
+  assert.equal(mailLink("a.b@example.org"), "mailto:a.b@example.org");
+  assert.equal(mailLink("x@y.de?subject=1,z@a.de"), "");
+  assert.equal(mailLink("kein mail"), "");
+});
