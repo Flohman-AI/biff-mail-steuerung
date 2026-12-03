@@ -2,6 +2,7 @@
 // Gespeichert wird als Commit direkt auf main (Ausnahme für memory/, CLAUDE.md Abschnitt 7).
 import { ApiFehler } from "./api.js?v=__VERSION__";
 import { bestaetigen, dateiLesen, dateiSchreiben, element, knopf, neuLadenKnopf } from "./aktionen.js?v=__VERSION__";
+import { belegBereich } from "./beleg.js?v=__VERSION__";
 import {
   faktenArchivieren, faktenZeilen, faktenZurueckholen, gedaechtnisEintraege, gedaechtnisSuche, hervorheben,
   markdownBloecke, fristDeutsch, tokenSchaetzung, zeilenDiff,
@@ -341,6 +342,7 @@ export function starten(api, bereich) {
     quellenZeile,
     kategorienZeile,
     suchBox,
+    belegBereich(api),
     ansicht,
     bearbeitenKnopf,
     bearbeiten,

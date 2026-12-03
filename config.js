@@ -9,6 +9,7 @@ export const WORKFLOWS = Object.freeze({
   entwuerfe: "entwuerfe.yml",
   mailAnzeigen: "mail-anzeigen.yml",
   beef: "beef.yml",
+  belegSuche: "beleg-suche.yml",
 });
 export const HAUPT_BRANCH = "main";
 export const CACHE_BRANCH = "steuerung-cache";

@@ -442,3 +442,27 @@ test("Beef-Ergebnis nur für die gewünschte Mail", () => {
   assert.equal(beefAnzeige({ id: "<a@x>", gefunden: false }, "<a@x>").art, "nicht-gefunden");
   assert.equal(beefAnzeige(null, "<a@x>").art, "fehlt");
 });
+
+import { belegAnzeige, belegStichwort, belegZeit } from "../hilfen.js";
+
+test("belegStichwort: bereinigt und prüft die Länge", () => {
+  assert.equal(belegStichwort('  Zahn "spange" \n'), "Zahn spange");
+  assert.equal(belegStichwort("a"), "");
+  assert.equal(belegStichwort("x".repeat(61)), "");
+});
+
+test("belegZeit: deutsches Format, sonst leer", () => {
+  assert.equal(belegZeit("2026-11-26T19:16"), "26.11.2026, 19:16");
+  assert.equal(belegZeit("kaputt"), "");
+});
+
+test("belegAnzeige: Liste, leer, fehlt", () => {
+  const daten = { schema: 1, stichwort: "Februar", treffer: [{ zeit: "2026-11-26T19:16", richtung: "Michael", ordner: "Gesendet", betreff: "B", auszug: "A" }, 5] };
+  const e = belegAnzeige(daten, " Februar ");
+  assert.equal(e.art, "liste");
+  assert.deepEqual(e.treffer, [{ zeit: "26.11.2026, 19:16", richtung: "Michael", ordner: "Gesendet", betreff: "B", auszug: "A" }]);
+  assert.equal(belegAnzeige({ ...daten, treffer: [] }, "Februar").art, "leer");
+  assert.equal(belegAnzeige(daten, "Klavier").art, "fehlt");
+  assert.equal(belegAnzeige(null, "Februar").art, "fehlt");
+  assert.equal(belegAnzeige({ ...daten, schema: 2 }, "Februar").art, "fehlt");
+});
