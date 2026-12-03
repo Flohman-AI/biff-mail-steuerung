@@ -2,6 +2,7 @@
 // memory/aufgaben.md (main). Gespeichert wird als Commit direkt auf main (Ausnahme für memory/,
 // CLAUDE.md Abschnitt 7). Der Agent legt nur Vorschläge an; übernommen wird hier.
 import { ApiFehler } from "./api.js?v=__VERSION__";
+import { beefKnopf } from "./beef.js?v=__VERSION__";
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
 import {
   aufLaufWarten, cacheJsonLesen, dateiLesen, dateiSchreiben, element, knopf, neuLadenKnopf, workflowPruefen, workflowStarten,
@@ -142,6 +143,8 @@ export function starten(api, bereich) {
   }
 
   const mailKnopf = (e) => (e.mailId ? knopf("Mail anzeigen", () => mailZeigen(e), "knopf knopf-leise") : null);
+  const beefHinweis = element("p", { klasse: "leise", attribute: { hidden: "" } });
+  const beefMailKnopf = (e) => (e.mailId ? beefKnopf(api, e.mailId, status, beefHinweis, sperren) : null);
 
   // Kommentare unter einem Thema (eingerückte Zeilen in aufgaben.md). Nur bei offenen Themen bearbeitbar.
   function gleich(a, b) { return a.text === b.text && a.frist === b.frist; }
@@ -214,6 +217,7 @@ export function starten(api, bereich) {
       kommentarListe(e, true),
       element("div", { klasse: "zeile" }, [
         mailKnopf(e),
+        beefMailKnopf(e),
         k.auf,
         knopf("Ändern", () => bearbeiten(e), "knopf knopf-leise"),
         knopf("Löschen", () => {
@@ -328,6 +332,7 @@ export function starten(api, bereich) {
     element("p", { klasse: "leise", text: "Tippe auf ein Thema für Kommentare und weitere Aktionen. Änderungen werden sofort gespeichert." }),
     status,
     mailHinweis,
+    beefHinweis,
     mailBox,
     vorschlagBox,
     offenUeberschrift,
