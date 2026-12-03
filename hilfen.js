@@ -586,3 +586,31 @@ export function faktenZurueckholen(faktenText, archivText, auswahl) {
   const fakten = zeilenAnhaengen(faktenText, entfernt);
   return { fakten, archiv: text, anzahl: entfernt.length };
 }
+
+// --- Beleg-Suche: Stichwort im Postfach suchen (belege.json aus dem Daten-Branch) ---------------
+// Gleiche Regeln wie im Agenten (beleg_suche.py): Steuerzeichen und Anführungszeichen raus, 2–60 Zeichen.
+export function belegStichwort(text) {
+  const rein = String(text || "").replace(/[\u0000-\u001f\u007f"]/g, " ").replace(/\s+/g, " ").trim();
+  return rein.length >= 2 && rein.length <= 60 ? rein : "";
+}
+
+// „2026-11-26T19:16“ → „26.11.2026, 19:16“ (leer, wenn das Format nicht passt).
+export function belegZeit(zeit) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(zeit || ""));
+  return m ? `${m[3]}.${m[2]}.${m[1]}, ${m[4]}:${m[5]}` : "";
+}
+
+export function belegAnzeige(daten, stichwort) {
+  if (!daten || typeof daten !== "object" || daten.schema !== 1 || daten.stichwort !== belegStichwort(stichwort)) {
+    return { art: "fehlt" };
+  }
+  const text = (wert) => (typeof wert === "string" ? wert : "");
+  const treffer = (Array.isArray(daten.treffer) ? daten.treffer : []).filter((t) => t && typeof t === "object").map((t) => ({
+    zeit: belegZeit(t.zeit),
+    richtung: text(t.richtung) || "Unbekannt",
+    ordner: text(t.ordner),
+    betreff: text(t.betreff),
+    auszug: text(t.auszug),
+  }));
+  return treffer.length ? { art: "liste", treffer } : { art: "leer" };
+}

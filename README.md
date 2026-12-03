@@ -44,6 +44,10 @@ Zeilenende), erscheint der Knopf „Mail anzeigen“. Er startet den Workflow �
 liegt nur kurz als `mail.json` im Branch `steuerung-cache` und wird beim Schließen der Mail bzw.
 beim Abmelden wieder entfernt. Der Token braucht dafür zusätzlich „Actions: Read and write“.
 
+## Belege im Postfach suchen
+
+Im Reiter „Gedächtnis“ gibt es unter der Suche den Bereich „Belege im Postfach suchen“. Du gibst ein Stichwort ein, der Workflow „Beleg-Suche“ im Agent-Repo durchsucht lesend die Mail-Ordner und die Seite zeigt Datum und Uhrzeit, wer geschrieben hat, Betreff und einen kurzen Auszug. Kostet keine API-Tokens. Das Ergebnis liegt nur kurz im Daten-Branch und läuft nach 24 Stunden von selbst ab. Voraussetzung: der Agent-PR „Beleg-Suche“ ist gemergt und der Workflow aktiv.
+
 ## Sicherheit
 
 - Der Token hat **Schreibrechte**: nur auf eigenen Geräten verwenden.

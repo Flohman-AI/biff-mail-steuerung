@@ -674,3 +674,13 @@ button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height
 .beef-ergebnis { border-color: var(--fehler); }
 .beef-ergebnis h2 { color: var(--fehler); }
 .beef-text { max-height: 55vh; overflow: auto; margin-bottom: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+
+/* Beleg-Suche */
+.beleg-suche { margin: 0.8rem 0; }
+.beleg-suche > summary { cursor: pointer; font-weight: 600; }
+.beleg-suche input { width: 100%; box-sizing: border-box; margin: 0.3rem 0 0.6rem; }
+.belege { display: grid; gap: 0.6rem; margin-top: 0.6rem; }
+.beleg-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.beleg-betreff { margin-top: 0.2rem; overflow-wrap: anywhere; }
+.beleg-auszug { margin-top: 0.2rem; overflow-wrap: anywhere; }
+.beleg-eigen, .beleg-andere { cursor: default; }
