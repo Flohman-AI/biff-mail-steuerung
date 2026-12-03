@@ -52,6 +52,10 @@ Im Reiter „Gedächtnis“ gibt es unter der Suche den Bereich „Belege im Pos
 
 Im Reiter „Agent“ zeigt die Karte „Kosten“ das geschätzte Restguthaben, die Kosten im laufenden Monat und den Verbrauch je Lauftyp. Grundlage ist `kosten.json` im Daten-Branch (nur Zahlen, vom Agenten nach jedem Lauf mit Claude-Aufruf geschrieben) und die Listenpreise von Sonnet 5.5 (`PREISE` in `hilfen.js`). Ab 80 % Verbrauch wird die Anzeige rot. „Guthaben eintragen“ startet den Workflow „Guthaben setzen“ (z. B. nach dem Aufladen); dabei beginnt die Zählung neu. Es ist eine Schätzung; maßgeblich ist die Abrechnung bei Anthropic.
 
+## Kontakte
+
+Der Reiter „Kontakte“ verwaltet Ansprechpartner mit Telefon, E-Mail, Adresse, Rolle/Einrichtung und weiteren Punkten (anlegen, ändern, löschen, suchen; Telefon und E-Mail sind antippbar). Gespeichert wird als Commit auf `main` des Agent-Repos in `memory/kontakte.md` (wie beim Gedächtnis). Der Agent liest diese Datei nicht, sie kostet keine Tokens. Die Daten liegen nur dort, nie in diesem öffentlichen Repo.
+
 ## Sicherheit
 
 - Der Token hat **Schreibrechte**: nur auf eigenen Geräten verwenden.

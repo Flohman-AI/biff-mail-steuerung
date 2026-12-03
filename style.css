@@ -183,7 +183,7 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: v
   inset: auto 0 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: var(--karte);
   border-top: 1px solid var(--rand);
   padding-bottom: env(safe-area-inset-bottom);
@@ -725,3 +725,19 @@ button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height
 .kosten-liste { margin-top: 0.3rem; }
 .kosten-zeile { display: flex; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; padding: 0.4rem 0; }
 .kosten-fuss { font-size: 0.85rem; margin-top: 0.6rem; }
+
+/* Kontakte */
+.kontakte { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+.kontakt-name { display: block; font-weight: 650; overflow-wrap: anywhere; }
+.kontakt-kopf .leise { display: block; }
+.kontakt-zeile { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.5rem; margin-top: 0.45rem; }
+.kontakt-zeile a, .kontakt-wert { overflow-wrap: anywhere; white-space: pre-line; }
+.kontakt-label { font-size: 0.9rem; }
+.kontakt-dialog { width: calc(100vw - 2rem); max-width: 30rem; max-height: 90vh; overflow: auto; }
+.kontakt-dialog input, .kontakt-dialog textarea { width: 100%; box-sizing: border-box; }
+.kontakt-dialog label { display: block; margin-top: 0.6rem; }
+
+/* Aktions-Pillen auch innerhalb der Themen-Details als Pillen (nicht als Vollbreiten-Raster) */
+.aufgabe-details > .zeile.aktionen { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+.aufgabe-details > .zeile.aktionen .knopf { width: auto; padding: 0.45rem 1rem 0.45rem 0.85rem; }
+.knopf.knopf-aktion.knopf-icon:not(:disabled) { box-shadow: none; }

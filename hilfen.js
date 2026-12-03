@@ -675,3 +675,96 @@ export function guthabenEinlesen(text) {
   const z = Number(t);
   return z >= 0 && z <= 100000 ? z : null;
 }
+
+// --- Kontakte: memory/kontakte.md (Ansprechpartner mit Telefon, E-Mail, Adresse, weiteren Punkten) ---
+// Der Agent liest diese Datei nicht (sie kostet keine Tokens). Format je Kontakt:
+//   ## Name
+//   - Rolle: …   - Telefon: …   - E-Mail: …   - Adresse: …   - Weitere Punkte: … (Folgezeilen mit zwei Leerzeichen)
+export const KONTAKTE_KOPF = "# Kontakte\n\nAnsprechpartner (Steuerseite, Reiter Kontakte). Der Agent liest diese Datei nicht; sie kostet keine Tokens.";
+export const KONTAKT_FELDER = Object.freeze([
+  { schluessel: "rolle", name: "Rolle / Einrichtung", max: 120 },
+  { schluessel: "telefon", name: "Telefon", max: 40 },
+  { schluessel: "email", name: "E-Mail", max: 120 },
+  { schluessel: "adresse", name: "Adresse", max: 200 },
+  { schluessel: "notiz", name: "Weitere Punkte", max: 1000, mehrzeilig: true },
+]);
+export const KONTAKT_NAME_MAX = 80;
+export const KONTAKTE_MAX = 300;
+const KONTAKT_LABEL = new Map([["Rolle", "rolle"], ["Telefon", "telefon"], ["E-Mail", "email"], ["Adresse", "adresse"], ["Weitere Punkte", "notiz"]]);
+const KONTAKT_LABEL_NAME = new Map([...KONTAKT_LABEL].map(([l, k]) => [k, l]));
+
+const einzeilig = (t, max) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+export function kontaktBereinigen(k) {
+  const aus = { name: einzeilig(k && k.name, KONTAKT_NAME_MAX).replace(/^#+\s*/, "") };
+  for (const f of KONTAKT_FELDER) {
+    const roh = k && k[f.schluessel];
+    aus[f.schluessel] = f.mehrzeilig
+      ? String(roh ?? "").replace(/\r\n?/g, "\n").split("\n").map((z) => z.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n").slice(0, f.max)
+      : einzeilig(roh, f.max);
+  }
+  return aus;
+}
+
+export function kontakteParsen(text) {
+  const liste = [];
+  let aktuell = null;
+  let letztes = "";
+  for (const zeile of String(text || "").split(/\r?\n/)) {
+    const kopf = /^##\s+(.+?)\s*$/.exec(zeile);
+    if (kopf) {
+      aktuell = { name: kopf[1], rolle: "", telefon: "", email: "", adresse: "", notiz: "" };
+      liste.push(aktuell);
+      letztes = "";
+      continue;
+    }
+    if (!aktuell) continue;
+    const feld = /^- ([^:]+):\s?(.*)$/.exec(zeile);
+    if (feld && KONTAKT_LABEL.has(feld[1])) {
+      letztes = KONTAKT_LABEL.get(feld[1]);
+      aktuell[letztes] = feld[2].trim();
+    } else if (/^ {2}\S/.test(zeile) && letztes === "notiz") {
+      aktuell.notiz += `\n${zeile.trim()}`;
+    }
+  }
+  return liste.map(kontaktBereinigen).filter((k) => k.name);
+}
+
+export function kontakteText(liste) {
+  const bloecke = liste.map(kontaktBereinigen).filter((k) => k.name).map((k) => {
+    const zeilen = [`## ${k.name}`];
+    for (const f of KONTAKT_FELDER) {
+      if (!k[f.schluessel]) continue;
+      const [erste, ...rest] = k[f.schluessel].split("\n");
+      zeilen.push(`- ${KONTAKT_LABEL_NAME.get(f.schluessel)}: ${erste}`, ...rest.map((z) => `  ${z}`));
+    }
+    return zeilen.join("\n");
+  });
+  return `${KONTAKTE_KOPF}\n\n${bloecke.join("\n\n")}${bloecke.length ? "\n" : ""}`;
+}
+
+export function kontakteSortieren(liste) {
+  return [...liste].sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }));
+}
+
+export function kontakteFiltern(liste, anfrage) {
+  const worte = String(anfrage || "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!worte.length) return liste;
+  return liste.filter((k) => {
+    const heu = [k.name, k.rolle, k.telefon, k.email, k.adresse, k.notiz].join("\n").toLowerCase();
+    return worte.every((w) => heu.includes(w));
+  });
+}
+
+// „+49 6341 123-45“ → „tel:+49634112345“; sonst leer.
+export function telefonLink(telefon) {
+  const t = String(telefon || "").trim();
+  if (!/^\+?[\d\s()\/.-]{5,}$/.test(t)) return "";
+  const ziffern = t.replace(/[^\d+]/g, "");
+  return /^\+?\d{5,}$/.test(ziffern) ? `tel:${ziffern}` : "";
+}
+
+export function mailLink(adresse) {
+  const a = String(adresse || "").trim();
+  return /^[^\s@<>"',;:?&]+@[^\s@<>"',;:?&]+\.[^\s@<>"',;:?&]+$/.test(a) ? `mailto:${a}` : "";
+}
