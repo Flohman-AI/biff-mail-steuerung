@@ -511,3 +511,21 @@ test("dollarText und guthabenEinlesen", () => {
   assert.equal(guthabenEinlesen("5.2"), 5.2);
   for (const schlecht of ["", "abc", "-1", "5,223", "1e3"]) assert.equal(guthabenEinlesen(schlecht), null);
 });
+
+import { readFileSync } from "node:fs";
+
+test("Jede Aktion mit Token-Verbrauch fragt vorher im gleichen Pop-up nach", () => {
+  const quelle = (datei) => readFileSync(new URL(`../${datei}`, import.meta.url), "utf8");
+  // Datei → Aufruf, der Tokens verbraucht und deshalb nur nach tokenWarnung(...) laufen darf.
+  const pflicht = {
+    "bereich-agent.js": "WORKFLOWS.agent, { ohne_filter",
+    "beef.js": 'aktion: "erstellen"',
+    "bereich-entwuerfe.js": 'aktion("vorschlag"',
+    "bereich-zeitplan.js": '"enable"',
+  };
+  for (const [datei, aufruf] of Object.entries(pflicht)) {
+    const text = quelle(datei);
+    assert.ok(text.includes(aufruf), `${datei}: ${aufruf} nicht gefunden`);
+    assert.ok(text.indexOf("tokenWarnung(") !== -1 && text.indexOf("tokenWarnung(") < text.indexOf(aufruf), `${datei}: tokenWarnung muss vor dem Start kommen`);
+  }
+});
