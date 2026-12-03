@@ -64,9 +64,8 @@ export function starten(api, bereich) {
   }
 
   async function ausfuehren(ohneFilter) {
-    if (ohneFilter && !confirm("Testlauf OHNE Absenderfilter: Alle Mails in ai_queue werden verarbeitet. Fortfahren?")) return;
     if (!(await tokenWarnung(ohneFilter
-      ? "Der Agent verarbeitet ALLE Mails aus ai_queue, pro Mail fallen API-Kosten an. Liegt dort nichts, entstehen keine Tokens."
+      ? "Testlauf OHNE Absenderfilter: Der Agent verarbeitet ALLE Mails aus ai_queue, pro Mail fallen API-Kosten an. Liegt dort nichts, entstehen keine Tokens."
       : "Der Agent verarbeitet die neuen Mails von Sandra aus ai_queue, pro Mail fallen API-Kosten an. Liegt dort nichts, entstehen keine Tokens."))) return;
     if (!(await zustandPruefen())) return;
     for (const b of bereich.querySelectorAll("button")) b.disabled = true;

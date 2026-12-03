@@ -1,7 +1,7 @@
 // Beef-Modus (Dampf ablassen): Fantasie-Antwort zu einer Mail. Sie wird nie gesendet, nie abgelegt und nie
 // ins Gedächtnis übernommen. Der Text liegt nur kurz im Daten-Branch, wird hier angezeigt und danach gelöscht.
 import { WORKFLOWS } from "./config.js?v=__VERSION__";
-import { aufLaufWarten, cacheJsonLesen, element, knopf, knopfMitIcon, SYMBOLE, workflowPruefen, workflowStarten } from "./aktionen.js?v=__VERSION__";
+import { aufLaufWarten, cacheJsonLesen, element, knopf, knopfMitIcon, SYMBOLE, tokenWarnung, workflowPruefen, workflowStarten } from "./aktionen.js?v=__VERSION__";
 import { beefAnzeige } from "./hilfen.js?v=__VERSION__";
 
 const MAX_STICHWORTE = 600;
@@ -19,7 +19,6 @@ function stichworteFragen() {
     dialog.append(
       element("h2", { text: "Beef-Modus", attribute: { id: "beef-titel" } }),
       element("p", { text: "Claude schreibt dir eine ungefilterte Fantasie-Antwort zu dieser Mail. Sie wird nie gesendet, nicht als Entwurf abgelegt und nicht gemerkt. Nach dem Schließen ist sie gelöscht." }),
-      element("p", { text: "Das kostet Tokens: ein API-Aufruf.", klasse: "leise" }),
       element("label", { text: "Stichworte (optional)", attribute: { for: "beef-stichworte" } }),
       feld,
       element("div", { klasse: "token-dialog-knoepfe" }, [
@@ -54,6 +53,7 @@ function ergebnisZeigen(api, text) {
 
 export function beefKnopf(api, mailId, status, hinweis, sperren) {
   async function starten() {
+    if (!(await tokenWarnung("Der Beef-Modus schreibt mit Claude eine Fantasie-Antwort zu dieser Mail: ein API-Aufruf. Die Antwort wird nie gesendet und nicht gespeichert."))) return;
     const stichworte = await stichworteFragen();
     if (stichworte === null) return;
     sperren(true);
