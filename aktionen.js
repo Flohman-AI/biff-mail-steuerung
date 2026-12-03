@@ -129,6 +129,31 @@ export function knopf(text, beiKlick, klasse = "knopf") {
   return b;
 }
 
+// „Neu laden“: runder Pfeil-Knopf, der sich beim Laden dreht. `beiKlick` darf ein Promise liefern.
+export function neuLadenKnopf(beiKlick, beschriftung = "Neu laden") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const pfad = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  pfad.setAttribute("d", "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7");
+  svg.append(pfad);
+  const b = element("button", { klasse: "neu-laden-knopf", attribute: { type: "button" } }, [svg, element("span", { text: beschriftung })]);
+  b.addEventListener("click", async () => {
+    if (b.classList.contains("dreht")) return;
+    b.classList.add("dreht");
+    const start = Date.now();
+    try {
+      await beiKlick();
+    } finally {
+      setTimeout(() => b.classList.remove("dreht"), Math.max(0, 600 - (Date.now() - start)));
+    }
+  });
+  return b;
+}
+
 // --- Hinweis auf API-Kosten --------------------------------------------------------------
 
 // Aktionen, die die Claude API aufrufen (Tokens = Kosten), brauchen eine ausdrückliche Bestätigung

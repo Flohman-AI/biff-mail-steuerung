@@ -631,3 +631,29 @@ button.kasten, input.kasten { min-height: 0; min-width: 0; width: 1.6rem; height
 .plan-vorschau-text { font-weight: 600; }
 .plan-kosten { margin-top: 0.25rem; font-size: 0.92rem; }
 .plan-kosten-hoch { color: var(--fehler); font-weight: 600; }
+
+/* „Neu laden“ */
+.neu-laden-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  min-height: 40px;
+  padding: 0.3rem 0.95rem 0.3rem 0.75rem;
+  border: 1px solid var(--rand);
+  border-radius: 999px;
+  background: var(--akzent-weich);
+  color: var(--akzent);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 80ms ease;
+}
+.neu-laden-knopf svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.neu-laden-knopf:hover { background: color-mix(in srgb, var(--akzent) 16%, var(--akzent-weich)); }
+.neu-laden-knopf:active { transform: scale(0.97); }
+.neu-laden-knopf:focus-visible { outline: 3px solid color-mix(in srgb, var(--akzent) 45%, transparent); outline-offset: 2px; }
+.neu-laden-knopf.dreht svg { animation: neu-laden-drehen 0.6s linear infinite; }
+@keyframes neu-laden-drehen { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .neu-laden-knopf.dreht svg { animation: none; } .neu-laden-knopf.dreht { opacity: 0.7; } }
